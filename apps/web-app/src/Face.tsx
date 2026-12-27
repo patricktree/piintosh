@@ -7,10 +7,9 @@ function Expression({ mood }: { mood: Mood }) {
     return (
       <g fill="white">
         <g className="focus">
-          <path d="M46 18h5v2h4v2h-6v-2h-3zm30 0h-5v2h-4v2h6v-2h3z" />
-          <path d="M50 24h5v7h-5zm17 0h5v7h-5z" />
+          <path d="M49 21h5v9h-5zm19 0h5v9h-5z" />
         </g>
-        <path d="M56 35h10v2h-10z" />
+        <path d="M53 33h3v2h3v1h4v-1h3v-2h3v3h-3v2h-3v1h-4v-1h-3v-2h-3z" />
         <path className="scan" d="M48 43h7v2h-7zm9 0h7v2h-7zm9 0h7v2h-7z" />
       </g>
     );
