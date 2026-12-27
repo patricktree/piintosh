@@ -39,6 +39,7 @@ export default defineFacet((host) => {
       const watch = await view.list.watch(ctx);
       try {
         await publish(config.machine, signal, {
+          showNames: config.showNames,
           subscribe: (changed) =>
             watch.start(async () => {
               changed();

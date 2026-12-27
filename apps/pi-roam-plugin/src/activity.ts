@@ -14,12 +14,29 @@ export function configuration(env: NodeJS.ProcessEnv) {
   if (!reportSchema.shape.machine.safeParse(machine).success) {
     throw new Error("Invalid PIINTOSH_MACHINE");
   }
-  return { machine, url };
+  return { machine, url, showNames: env.PIINTOSH_SESSION_NAMES === "1" };
 }
 
-type Rows = readonly { attention: string }[];
-export function summarize(machine: string, rows: Rows): Report {
-  const active = rows.filter((row) => row.attention === "working").length;
+type Rows = readonly { attention: string; name: string }[];
+
+function displayName(name: string) {
+  const clean = name.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim();
+  if (clean.length <= 100) {
+    return clean;
+  }
+  return (
+    clean
+      .slice(0, 99)
+      .replace(/[\uD800-\uDBFF]$/u, "")
+      .trimEnd() + "…"
+  );
+}
+
+export function summarize(machine: string, rows: Rows, nameIndex?: number): Report {
+  const working = rows.filter((row) => row.attention === "working");
+  const active = working.length;
+  const current = nameIndex === undefined || !active ? undefined : working[nameIndex % active];
+  const activity = current && displayName(current.name);
   const state = active
     ? "working"
     : rows.some((row) => row.attention === "failed")
@@ -27,7 +44,7 @@ export function summarize(machine: string, rows: Rows): Report {
       : rows.some((row) => row.attention === "needs-you")
         ? "waiting"
         : "idle";
-  return { machine, state, active: Math.min(active, 10000) };
+  return { machine, state, active: Math.min(active, 10000), ...(activity ? { activity } : {}) };
 }
 
 // A single writer: changes during a request collapse into one fresh snapshot, not a backlog.
@@ -35,11 +52,13 @@ export async function publish(
   machine: string,
   signal: AbortSignal,
   source: {
+    showNames: boolean;
     subscribe(changed: () => void): void;
     snapshot(): Promise<Rows>;
     send(report: Report): Promise<void>;
   },
 ) {
+  let nameIndex = 0;
   let dirty = true;
   let heartbeat = true;
   let previous: Report | undefined;
@@ -50,6 +69,7 @@ export async function publish(
   };
   source.subscribe(changed);
   const timer = setInterval(() => {
+    nameIndex += 1;
     heartbeat = true;
     changed();
   }, 15000);
@@ -64,8 +84,17 @@ export async function publish(
         continue;
       }
       dirty = false;
-      const report = summarize(machine, await source.snapshot());
-      if (!heartbeat && previous?.state === report.state && previous.active === report.active) {
+      const rows = await source.snapshot();
+      if ((previous?.active ?? 0) < 2) {
+        nameIndex = 0;
+      }
+      const report = summarize(machine, rows, source.showNames ? nameIndex : undefined);
+      if (
+        !heartbeat &&
+        previous?.state === report.state &&
+        previous.active === report.active &&
+        previous.activity === report.activity
+      ) {
         continue;
       }
       heartbeat = false;
