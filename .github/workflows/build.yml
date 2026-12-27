@@ -19,7 +19,10 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Install the repository's pinned pnpm version
-        run: npm install --global --ignore-scripts "$(node -p 'require("./package.json").packageManager')"
+        # pnpm 12 needs its install script to link the native CLI for Turbo.
+        run: |
+          npm install --global pnpm@12.21.0
+          test "pnpm@$(pnpm --version)" = "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm gate:deploy
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
