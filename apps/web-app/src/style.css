@@ -176,12 +176,21 @@ h2 {
   margin: 2vh 0 0;
 }
 p {
+  display: flex;
   max-width: 92%;
   margin: 2.6vh 0 0;
   font:
     bold clamp(15px, min(4vw, 3vh), 32px)/1.2 "Courier New",
     monospace;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+.activity {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.count {
+  flex: none;
+  white-space: pre;
 }
 .bounce {
   transform-origin: center 85%;

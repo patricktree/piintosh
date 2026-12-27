@@ -38,6 +38,22 @@ test("a real MCP publisher changes the Wokyis screen without a reload", async ({
       animations: "disabled",
       maxDiffPixelRatio: 0.001,
     });
+    const originalLine = await page.locator("p").boundingBox();
+    const longName =
+      "Review the changes to the deployment workflow and confirm the registry image supports both platforms";
+    await client.callTool({
+      name: "report_activity",
+      arguments: { machine: "MacBook", state: "working", activity: longName, active: 2 },
+    });
+    const activity = page.locator(".activity");
+    await expect(activity).toHaveAttribute("title", longName);
+    await expect(activity).toHaveCSS("text-overflow", "ellipsis");
+    expect(await activity.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+      true,
+    );
+    await expect(page.locator(".count")).toHaveText("· 2 active");
+    await expect(page.locator(".count")).toBeInViewport({ ratio: 1 });
+    expect((await page.locator("p").boundingBox())?.height).toBe(originalLine?.height);
     await client.callTool({
       name: "report_activity",
       arguments: { machine: "MacBook", state: "idle", activity: "Finished" },

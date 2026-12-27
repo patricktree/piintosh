@@ -239,8 +239,10 @@ function App() {
               <Letters text={labels[mood][0]} />
             </h2>
             <p>
-              {activity ?? labels[mood][1]}
-              {count && ` · ${count} active`}
+              <span className="activity" title={activity}>
+                {activity ?? labels[mood][1]}
+              </span>
+              {count && <span className="count">{` · ${count} active`}</span>}
             </p>
           </article>
         </section>
