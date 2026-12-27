@@ -10,7 +10,7 @@ const labels: Record<Mood, [string, string]> = {
   working: ["Working", "Busy at work…"],
   waiting: ["Waiting", "Waiting for input."],
   sleeping: ["Sleeping", "Taking a little nap."],
-  error: ["Oops!", "Something went wrong."],
+  error: ["Session failed", "Check Pi Roam"],
   offline: ["Offline", "Waiting to reconnect…"],
   hello: ["Hello!", "Waiting for a machine…"],
 };
@@ -235,7 +235,7 @@ function App() {
             <button className="hero" aria-label="Say hello" onClick={() => setWave((w) => w + 1)}>
               <Face key={`${title}-${mood}-${wave}`} mood={mood} />
             </button>
-            <h2>
+            <h2 className={mood === "error" ? "failure" : undefined}>
               <Letters text={labels[mood][0]} />
             </h2>
             <p>
@@ -244,6 +244,7 @@ function App() {
               </span>
               {count && <span className="count">{` · ${count} active`}</span>}
             </p>
+            {mood === "error" && activity && <small>Check Pi Roam</small>}
           </article>
         </section>
       </main>
