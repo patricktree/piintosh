@@ -1,0 +1,27 @@
+{
+  "name": "@piintosh/hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "turbo:build": "node build.mjs",
+    "turbo:test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "@piintosh/activity-contracts": "workspace:*",
+    "hono": "catalog:hono",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@patricktree-stack/config-typescript": "workspace:*",
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
+    "esbuild": "^0.27.0",
+    "tsx": "^4.20.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,6 @@
+export default {
+  config: { default: true, MD013: false },
+  globs: ["**/*.md"],
+  gitignore: true,
+  ignores: [".patricktree-stack/**"],
+};

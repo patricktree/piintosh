@@ -1,0 +1,316 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font:
+    18px Arial,
+    sans-serif;
+  color: black;
+  background: white;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: white;
+  border: none;
+}
+button:focus-visible {
+  outline: 3px dashed;
+  outline-offset: 2px;
+}
+header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: clamp(34px, 6vh, 52px);
+  padding: 0 2vw;
+  border-bottom: 2px solid;
+  --size: clamp(9px, 1.3vw, 16px);
+}
+header img {
+  height: 65%;
+  margin-right: 1vw;
+}
+header div {
+  position: relative;
+  height: 100%;
+}
+header button {
+  height: 100%;
+  padding: 0 1.2vw;
+}
+header button:hover,
+button[aria-expanded="true"],
+.title button:enabled:hover {
+  color: white;
+  background: black;
+}
+time {
+  margin-left: auto;
+}
+.letters,
+.letters svg {
+  display: block;
+  width: auto;
+  height: var(--size);
+}
+.reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+aside {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 190px;
+  max-width: 45vw;
+  max-height: 85dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: white;
+  border: 2px solid;
+  box-shadow: 4px 4px black;
+}
+aside button,
+aside strong {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 7px 14px;
+  text-align: left;
+}
+aside strong {
+  border-bottom: 1px solid;
+}
+main {
+  display: grid;
+  flex: 1;
+  grid-template: 100% / 100%;
+  place-items: center;
+  min-height: 0;
+  background: repeating-conic-gradient(black 0 25%, white 0 50%) 0 0/4px 4px;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  width: min(86vw, 137vh);
+  height: 87%;
+  background: white;
+  border: 3px solid;
+  box-shadow: 6px 6px black;
+  transition:
+    width 0.2s steps(6),
+    height 0.2s steps(6);
+}
+.zoom section {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  background: repeating-linear-gradient(black 0 2px, white 2px 4px) center / 100% 22px no-repeat;
+  border-bottom: 2px solid;
+}
+h1 {
+  padding: 2px 16px;
+  margin: 0 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(16px, 3vh, 26px);
+  white-space: nowrap;
+  background: white;
+}
+.title button {
+  min-width: 22px;
+  height: 22px;
+  font-size: 13px;
+  border: 2px solid;
+  box-shadow: 0 0 0 5px white;
+}
+.title button:disabled {
+  color: transparent;
+  cursor: default;
+  border-color: black;
+}
+article {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 3vh 0;
+  text-align: center;
+}
+.hero {
+  max-width: 98%;
+  height: 48vh;
+  min-height: 0;
+  aspect-ratio: 128/80;
+  background: transparent;
+}
+.portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+h2 {
+  --size: clamp(20px, min(7vw, 5vh), 56px);
+  margin: 2vh 0 0;
+}
+p {
+  max-width: 92%;
+  margin: 2.6vh 0 0;
+  font:
+    bold clamp(15px, min(4vw, 3vh), 32px)/1.2 "Courier New",
+    monospace;
+  overflow-wrap: anywhere;
+}
+.bounce {
+  transform-origin: center 85%;
+  animation: pop 0.52s steps(6);
+}
+.blink {
+  transform-origin: center;
+  animation: blink 4.7s steps(1) infinite;
+}
+.look {
+  animation: look 9s steps(2) infinite;
+}
+.breathe {
+  animation: float 3s steps(3) infinite alternate;
+}
+.float {
+  animation: float 1s steps(3) infinite alternate;
+}
+.spark {
+  animation: spark 3s steps(2) infinite;
+}
+.scan {
+  animation: scan 1s steps(4) infinite alternate;
+}
+.shake {
+  animation: shake 0.4s steps(2) infinite alternate;
+}
+
+@keyframes pop {
+  30% {
+    transform: scale(1.06, 0.9);
+  }
+  60% {
+    transform: translateY(-5px) scale(0.96, 1.04);
+  }
+}
+
+@keyframes blink {
+  94% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.18);
+  }
+  98% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes look {
+  20%,
+  37% {
+    transform: translateX(2px);
+  }
+  40%,
+  70% {
+    transform: translateX(0);
+  }
+  74%,
+  84% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes float {
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes spark {
+  50% {
+    transform: scale(0.5);
+  }
+  70% {
+    transform: scale(0);
+  }
+}
+
+@keyframes scan {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes shake {
+  to {
+    transform: translateY(2px);
+  }
+}
+
+@media (width < 660px) {
+  section {
+    width: 93%;
+    height: 88%;
+  }
+  .view {
+    display: none;
+  }
+  .hero {
+    width: 100%;
+    height: auto;
+  }
+  aside {
+    position: fixed;
+    top: clamp(34px, 6vh, 52px);
+    max-width: 100%;
+  }
+}
+
+@media (height < 470px) {
+  section {
+    width: 95%;
+    height: 94%;
+  }
+  .hero {
+    height: 38vh;
+  }
+  p {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

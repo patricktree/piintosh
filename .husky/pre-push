@@ -1,0 +1,13 @@
+pushed_oids=""
+while read -r local_ref local_oid remote_ref remote_oid; do
+    if [ "${local_ref}" = "(delete)" ] || [ -z "${local_ref}" ]; then
+        continue
+    fi
+    pushed_oids="${pushed_oids} ${local_oid}"
+done
+
+if [ -n "${pushed_oids}" ]; then
+    # check every commit the push publishes;
+    # pushed_oids is unquoted so that each object ID becomes a separate argument
+    pnpm exec submodule-check commits ${pushed_oids} || exit $?
+fi

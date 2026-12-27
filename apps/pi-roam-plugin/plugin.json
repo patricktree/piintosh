@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "piintosh.activity",
+  "version": "0.1.0",
+  "title": "Piintosh Activity",
+  "description": "Publish aggregate Pi Roam session activity to Piintosh.",
+  "requires": ["pi.sessions"]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "@piintosh/monorepo-root",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "turbo run turbo:build --filter=\"@piintosh/*\"",
+    "declutter": "knip",
+    "dev": "turbo run dev --filter=@piintosh/hub --filter=@piintosh/web-app",
+    "docs:check": "markdownlint-cli2 && mermaid-check",
+    "fix": "oxlint --fix apps libs qa tooling && pnpm format",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "gate:deploy": "node tooling/validation-gates/src/cli.ts deploy",
+    "gate:merge": "node tooling/validation-gates/src/cli.ts merge",
+    "gate:review": "node tooling/validation-gates/src/cli.ts review",
+    "image:check": "sh tooling/validation-gates/image-check.sh",
+    "lint": "oxlint --type-aware --max-warnings 0 apps libs qa tooling && pnpm --filter @piintosh/web-app lint:css",
+    "postinstall": "husky",
+    "submodule:check": "submodule-check commits HEAD && submodule-check staged",
+    "test": "turbo run turbo:test --filter=\"@piintosh/*\"",
+    "test:e2e": "pnpm build && pnpm --filter @piintosh/e2e test:e2e",
+    "typecheck": "turbo run typecheck --filter=\"@piintosh/*\""
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@patricktree-stack/config-oxfmt": "workspace:*",
+    "@patricktree-stack/config-oxlint": "workspace:*",
+    "@patricktree-stack/mermaid-check": "workspace:*",
+    "@patricktree-stack/submodule-check": "workspace:*",
+    "@types/node": "catalog:",
+    "husky": "^9.1.7",
+    "knip": "^6.45.1",
+    "markdownlint-cli2": "^0.24.1",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "turbo": "^2.11.11",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.22.3 <25",
+    "pnpm": "12.21.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

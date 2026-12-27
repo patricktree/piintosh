@@ -1,0 +1,48 @@
+packages:
+  - apps/*
+  - libs/*
+  - qa/*
+  - tooling/*
+  - .patricktree-stack/tooling/config-oxfmt
+  - .patricktree-stack/tooling/config-oxlint
+  - .patricktree-stack/tooling/config-stylelint
+  - .patricktree-stack/tooling/config-playwright
+  - .patricktree-stack/tooling/config-typescript
+  - .patricktree-stack/tooling/config-vitest
+  - .patricktree-stack/tooling/mermaid-check
+  - .patricktree-stack/tooling/submodule-check
+
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+
+catalog:
+  "@playwright/test": 1.65.1
+  "@typescript/native": "npm:typescript@^7.0.2"
+  "@types/node": ^26.6.6
+  oxfmt: ^0.79.0
+  oxlint: ^1.94.0
+  oxlint-tsgolint: ^7.0.2007
+  postcss: ^8.5.33
+  postcss-styled-syntax: ^0.7.4
+  stylelint: ^17.16.0
+  stylelint-config-recess-order: ^7.10.0
+  stylelint-config-standard: ^40.0.0
+  stylelint-order: ^8.1.3
+  typescript: "npm:@typescript/typescript6@^6.0.2"
+  vite: ^8.3.8
+  vitest: ^5.1.0
+
+catalogs:
+  hono:
+    hono: ^4.13.19
+  web-app:
+    "@types/react": ^19.3.0
+    "@types/react-dom": ^19.3.0
+    "@vitejs/plugin-react": ^6.3.0
+    react: ^19.3.1
+    react-dom: ^19.3.1
+    vite: ^8.3.8
+
+engineStrict: true
+updateNotifier: false

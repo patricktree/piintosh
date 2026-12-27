@@ -1,0 +1,16 @@
+{
+  "extends": [
+    "@patricktree-stack/config-typescript/tsconfig.defaults.json",
+    "@patricktree-stack/config-typescript/tsconfig.web.json"
+  ],
+  "compilerOptions": {
+    "strict": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node", "vite/client"],
+    "jsx": "react-jsx",
+    "rootDir": "."
+  },
+  "include": ["src", "*.ts"]
+}

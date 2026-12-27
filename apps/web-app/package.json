@@ -1,0 +1,28 @@
+{
+  "name": "@piintosh/web-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "lint:css": "stylelint \"src/**/*.css\" --allow-empty-input",
+    "turbo:build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@piintosh/activity-contracts": "workspace:*",
+    "react": "catalog:web-app",
+    "react-dom": "catalog:web-app"
+  },
+  "devDependencies": {
+    "@patricktree-stack/config-stylelint": "workspace:*",
+    "@patricktree-stack/config-typescript": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:web-app",
+    "@types/react-dom": "catalog:web-app",
+    "@typescript/native": "catalog:",
+    "@vitejs/plugin-react": "catalog:web-app",
+    "stylelint": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:web-app"
+  }
+}

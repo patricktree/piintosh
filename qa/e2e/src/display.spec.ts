@@ -1,0 +1,52 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { test, expect } from "@playwright/test";
+
+test("a real MCP publisher changes the Wokyis screen without a reload", async ({ page }) => {
+  const hub = spawn(process.execPath, ["dist/index.mjs"], {
+    cwd: "../../apps/hub",
+    env: { ...process.env, PORT: "0" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const client = new Client({ name: "display-test", version: "1" });
+  try {
+    const [line] = await once(hub.stdout, "data", { signal: AbortSignal.timeout(8000) });
+    const port = /port (\d+)/u.exec(String(line))?.[1];
+    if (!port) {
+      throw new Error(`Missing port in ${String(line)}`);
+    }
+    const base = `http://127.0.0.1:${port}`;
+    await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", base)));
+    await page.clock.setFixedTime(new Date("2026-01-01T10:42:00Z"));
+    await page.goto(base);
+    await expect(page.locator("body")).toBeVisible();
+    const result = await client.callTool({
+      name: "report_activity",
+      arguments: { machine: "MacBook", state: "working", activity: "Building Piintosh", active: 1 },
+    });
+    expect(result.isError).not.toBe(true);
+    await expect(page.getByText(/MacBook/i).first()).toBeVisible();
+    await expect(page.locator("p")).toContainText("Building Piintosh");
+    await expect(page).toHaveScreenshot("working.png", {
+      animations: "disabled",
+      maxDiffPixelRatio: 0.001,
+    });
+    await client.callTool({
+      name: "report_activity",
+      arguments: { machine: "MacBook", state: "idle", activity: "Finished" },
+    });
+    await expect(page.locator("p")).toHaveText("Finished");
+    await client.callTool({
+      name: "report_activity",
+      arguments: { machine: "Mini", state: "waiting" },
+    });
+    await page.getByRole("button", { name: "Machines", exact: true }).click();
+    await page.getByRole("button", { name: /Mini · waiting/ }).click();
+    await expect(page.locator("h1")).toHaveText("Mini");
+  } finally {
+    hub.kill();
+    await client.close();
+  }
+});

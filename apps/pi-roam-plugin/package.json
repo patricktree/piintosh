@@ -1,0 +1,23 @@
+{
+  "name": "@piintosh/pi-roam-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "turbo:build": "pnpm build",
+    "turbo:test": "pnpm test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@piintosh/activity-contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
+    "esbuild": "^0.27.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

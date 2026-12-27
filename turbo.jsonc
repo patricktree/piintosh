@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "turbo:build": { "dependsOn": ["^turbo:build"], "outputs": ["dist/**"] },
+    "typecheck": { "dependsOn": ["^turbo:build"] },
+    "turbo:test": { "dependsOn": ["^turbo:build"] },
+    "dev": { "cache": false, "persistent": true, "passThroughEnv": ["PORT", "WEB_ROOT", "HOST"] },
+  },
+}
