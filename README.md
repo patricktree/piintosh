@@ -28,7 +28,7 @@ curl -sS http://127.0.0.1:1984/mcp \
 
 Build with `pnpm build`. Follow the [plugin instructions](apps/pi-roam-plugin/README.md) on each Pi Roam server. Set `PIINTOSH_MACHINE` in the server's environment, not the agent shell. For a local-only test use `PIINTOSH_MCP_URL=http://127.0.0.1:1984/mcp`. A Pi running via Finder does not automatically inherit terminal environment variables.
 
-Other publishers can use the same MCP endpoint. [The contract](libs/activity-contracts/src/index.ts) lists all fields. The plugin sends only a machine label, aggregate state and count. Optional free text from other publishers is visible to every authorized tailnet client. Never put secrets in it.
+Other publishers can use the same MCP endpoint. [The contract](libs/activity-contracts/src/index.ts) lists all fields. By default the plugin sends only a machine label, aggregate state and count. Set `PIINTOSH_SESSION_NAMES=1` on a publisher to show working session names under the face. Optional free text from other publishers is visible to every authorized tailnet client. Never put secrets in it.
 
 ## Validate and deploy
 

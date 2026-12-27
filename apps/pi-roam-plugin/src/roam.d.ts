@@ -9,7 +9,7 @@ declare module "@earendil-works/pi-roam/v1" {
       params: { screen: string; selection: string; workspace: string },
     ): Promise<{
       list: {
-        value: { rows: readonly { attention: string }[]; moreAfter: boolean };
+        value: { rows: readonly { attention: string; name: string }[]; moreAfter: boolean };
         watch(
           ctx: Context,
         ): Promise<{ start(onChange: () => Promise<void>): void; stop(): Promise<void> }>;

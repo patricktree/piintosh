@@ -17,6 +17,20 @@ it("opts in explicitly and projects only aggregate facts", () => {
   expect(summarize("A", rows.slice(3)).state).toBe("waiting");
 });
 
+it("only shares opted-in working names within the activity limit", () => {
+  expect(configuration({ PIINTOSH_MACHINE: "A" })?.showNames).toBe(false);
+  expect(configuration({ PIINTOSH_MACHINE: "A", PIINTOSH_SESSION_NAMES: "1" })?.showNames).toBe(
+    true,
+  );
+  const failed = { attention: "failed", name: "Private" };
+  expect(summarize("A", [failed], 0)).not.toHaveProperty("activity");
+  const working = { attention: "working", name: "  Test\n\u202e name " };
+  expect(summarize("A", [failed, working], 0).activity).toBe("Test name");
+  expect(summarize("A", [{ ...working, name: "a".repeat(98) + "😀more" }], 0).activity).toBe(
+    "a".repeat(98) + "…",
+  );
+});
+
 it("reports changes, suppresses duplicates, sends heartbeats and stops on unload", async () => {
   vi.useFakeTimers();
   const stop = new AbortController();
@@ -24,8 +38,9 @@ it("reports changes, suppresses duplicates, sends heartbeats and stops on unload
     .fn<(report: ReturnType<typeof summarize>) => Promise<void>>()
     .mockResolvedValue(undefined);
   let change: (() => void) | undefined;
-  let rows: { attention: string }[] = [];
+  let rows: { attention: string; name: string }[] = [];
   const run = publish("A", stop.signal, {
+    showNames: true,
     subscribe: (fn) => {
       change = fn;
     },
@@ -35,15 +50,42 @@ it("reports changes, suppresses duplicates, sends heartbeats and stops on unload
   try {
     await vi.advanceTimersByTimeAsync(1);
     expect(send).toHaveBeenCalledWith({ machine: "A", state: "idle", active: 0 });
-    rows = [{ attention: "working" }];
+    rows = [{ attention: "working", name: "Build" }];
     change?.();
     await vi.advanceTimersByTimeAsync(1);
-    expect(send).toHaveBeenCalledWith({ machine: "A", state: "working", active: 1 });
+    expect(send).toHaveBeenCalledWith({
+      machine: "A",
+      state: "working",
+      active: 1,
+      activity: "Build",
+    });
     change?.();
     await vi.advanceTimersByTimeAsync(14997);
     expect(send).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(1);
     expect(send).toHaveBeenCalledTimes(3);
+    rows = [{ attention: "working", name: "Review" }];
+    change?.();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(send).toHaveBeenLastCalledWith({
+      machine: "A",
+      state: "working",
+      active: 1,
+      activity: "Review",
+    });
+    rows.push({ attention: "working", name: "Deploy" });
+    change?.();
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(send).toHaveBeenLastCalledWith({
+      machine: "A",
+      state: "working",
+      active: 2,
+      activity: "Deploy",
+    });
+    rows = [];
+    change?.();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(send).toHaveBeenLastCalledWith({ machine: "A", state: "idle", active: 0 });
   } finally {
     stop.abort();
     await run;
