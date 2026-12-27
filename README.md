@@ -14,7 +14,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the Vite address (normally <http://localhost:5173>). The **Piintosh** menu includes development-only expressions; choose **Live feed** to resume. **Machines** pins a machine or cycles online machines every 12 seconds. **View** zooms or enters fullscreen. Click the face to say hello.
+Open the Vite address (normally <http://localhost:5173>). The **Piintosh** menu includes development-only expressions; choose **Live feed** to resume. **Machines** pins a machine or cycles online machines every 12 seconds. **View** zooms or enters fullscreen. Click the face to say hello. While working, the Macintosh types on a tiny keyboard. Reduced motion keeps the same pose without animation.
 
 The local hub listens on `127.0.0.1:1984`. For a live demo without Pi Roam, run this in another terminal. Change the state to `idle` to finish, or leave it alone for 45 seconds to see offline mode.
 

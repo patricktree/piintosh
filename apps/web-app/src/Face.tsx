@@ -3,6 +3,18 @@ import type { Report } from "@piintosh/activity-contracts";
 export type Mood = Report["state"] | "offline" | "hello";
 
 function Expression({ mood }: { mood: Mood }) {
+  if (mood === "working") {
+    return (
+      <g fill="white">
+        <g className="focus">
+          <path d="M46 18h5v2h4v2h-6v-2h-3zm30 0h-5v2h-4v2h6v-2h3z" />
+          <path d="M50 24h5v7h-5zm17 0h5v7h-5z" />
+        </g>
+        <path d="M56 35h10v2h-10z" />
+        <path className="scan" d="M48 43h7v2h-7zm9 0h7v2h-7zm9 0h7v2h-7z" />
+      </g>
+    );
+  }
   const asleep = mood === "sleeping" || mood === "offline";
   return (
     <g fill="white" className={asleep ? "breathe" : "look"}>
@@ -23,7 +35,6 @@ function Expression({ mood }: { mood: Mood }) {
       ) : (
         <path d="M52 33h3v2h3v2h6v-2h3v-2h3v3h-3v2h-3v2h-6v-2h-3v-2h-3z" />
       )}
-      {mood === "working" && <path className="scan" d="M48 44h7v1h-7zm9 0h7v1h-7zm9 0h7v1h-7z" />}
     </g>
   );
 }
@@ -74,6 +85,36 @@ function Accents({ mood }: { mood: Mood }) {
   );
 }
 
+function Typing() {
+  return (
+    <>
+      {/* Keyboard and space bar */}
+      <path d="M30 65h62v3h2v4h2v6H26v-6h2v-4h2z" />
+      <path fill="white" d="M32 67h58v3h2v4h2v1H28v-1h2v-4h2z" />
+      <path d="M33 68h56v2H33zm-2 4h60v2H31z" />
+      <path
+        fill="white"
+        d="M39 68h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zM38 72h2v2h-2zm8 0h2v2h-2zm28 0h2v2h-2zm8 0h2v2h-2z"
+      />
+      {[false, true].map((right) => (
+        <g key={String(right)} transform={right ? "translate(122 0) scale(-1 1)" : undefined}>
+          <g className={right ? "tap delayed" : "tap"}>
+            <path d="M26 56h6v-2h9v2h5v3h4v3h2v6h-3v2h-5v-2h-4v2h-6v-2h-5v-3h-3z" />
+            <path
+              fill="white"
+              d="M28 58h6v-2h6v2h5v3h3v2h2v3h-2v2h-2v-4h-3v2h-3v-4h-2v6h-3v-4h-4v-2h-3z"
+            />
+          </g>
+          <path
+            className={right ? "clack delayed" : "clack"}
+            d="M13 57h4v2h4v3h-4v-2h-4zm1 10h8v3h-8zm6-18h3v3h2v3h-3v-3h-2z"
+          />
+        </g>
+      ))}
+    </>
+  );
+}
+
 export function Face({ mood }: { mood: Mood }) {
   return (
     <svg className="portrait" viewBox="0 0 128 80" shapeRendering="crispEdges" aria-hidden="true">
@@ -82,19 +123,28 @@ export function Face({ mood }: { mood: Mood }) {
           <path d="M0 0h1v1H0zm1 1h1v1H1z" />
         </pattern>
       </defs>
-      <path fill="url(#shade)" d="M25 71h73v2h20v2h-6v1H30v-1h-9v-2h4z" />
-      {/* Coiled mouse lead */}
       <path
-        fill="none"
-        stroke="black"
-        strokeWidth="1.5"
-        d="M89 62h9c11 0 4-14 14-14s8 13 0 13h-3v5"
+        fill="url(#shade)"
+        d={
+          mood === "working" ? "M25 71h72v2h4v2h-80v-2h4z" : "M25 71h73v2h20v2h-6v1H30v-1h-9v-2h4z"
+        }
       />
-      <path d="M103 64h12v2h2v8h-16v-8h2z" />
-      <path fill="white" d="M104 65h9v2h2v5h-12v-5h1z" />
-      <path d="M105 66h7v2h-7zM38 66h51v8H36v-7z" />
-      <path fill="white" d="M38 68h46v4H38z" />
-      <path fill="url(#shade)" d="M38 68h46v3H38z" />
+      {mood !== "working" && (
+        <>
+          {/* Coiled mouse lead */}
+          <path
+            fill="none"
+            stroke="black"
+            strokeWidth="1.5"
+            d="M89 62h9c11 0 4-14 14-14s8 13 0 13h-3v5"
+          />
+          <path d="M103 64h12v2h2v8h-16v-8h2z" />
+          <path fill="white" d="M104 65h9v2h2v5h-12v-5h1z" />
+          <path d="M105 66h7v2h-7zM38 66h51v8H36v-7z" />
+          <path fill="white" d="M38 68h46v4H38z" />
+          <path fill="url(#shade)" d="M38 68h46v3H38z" />
+        </>
+      )}
       <Accents mood={mood} />
       <g className="bounce">
         {/* Case, bevel and stippled side panel */}
@@ -106,6 +156,7 @@ export function Face({ mood }: { mood: Mood }) {
         <path d="M38 55h6v6h-6zm23 1h21v2H61zm18 3h3v1h-3z" />
         <path fill="white" d="M39 56h4v1h-1v3h-1v-3h-1v3h-1z" />
       </g>
+      {mood === "working" && <Typing />}
     </svg>
   );
 }

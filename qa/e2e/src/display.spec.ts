@@ -29,6 +29,11 @@ test("a real MCP publisher changes the Wokyis screen without a reload", async ({
     expect(result.isError).not.toBe(true);
     await expect(page.getByText(/MacBook/i).first()).toBeVisible();
     await expect(page.locator("p")).toContainText("Building Piintosh");
+    const hands = page.locator(".tap");
+    await expect(hands).toHaveCount(2);
+    await expect(hands.first()).toHaveCSS("animation-name", "type-key");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(hands.first()).toHaveCSS("animation-name", "none");
     await expect(page).toHaveScreenshot("working.png", {
       animations: "disabled",
       maxDiffPixelRatio: 0.001,
@@ -38,6 +43,7 @@ test("a real MCP publisher changes the Wokyis screen without a reload", async ({
       arguments: { machine: "MacBook", state: "idle", activity: "Finished" },
     });
     await expect(page.locator("p")).toHaveText("Finished");
+    await expect(hands).toHaveCount(0);
     await client.callTool({
       name: "report_activity",
       arguments: { machine: "Mini", state: "waiting" },

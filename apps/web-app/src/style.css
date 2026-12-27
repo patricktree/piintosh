@@ -203,8 +203,20 @@ p {
 .spark {
   animation: spark 3s steps(2) infinite;
 }
+.focus {
+  animation: focus 2.4s steps(2) infinite;
+}
+.tap {
+  animation: type-key 0.48s steps(2) infinite;
+}
+.clack {
+  animation: key-lines 0.48s steps(1) infinite;
+}
+.delayed {
+  animation-delay: -0.24s;
+}
 .scan {
-  animation: scan 1s steps(4) infinite alternate;
+  animation: scan 0.64s steps(6) infinite alternate;
 }
 .shake {
   animation: shake 0.4s steps(2) infinite alternate;
@@ -258,6 +270,40 @@ p {
   }
   70% {
     transform: scale(0);
+  }
+}
+
+@keyframes focus {
+  0%,
+  40%,
+  100% {
+    transform: translateX(-3px);
+  }
+  50%,
+  90% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes type-key {
+  0%,
+  15%,
+  100% {
+    transform: translateY(1px);
+  }
+  38%,
+  75% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes key-lines {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 0;
   }
 }
 
