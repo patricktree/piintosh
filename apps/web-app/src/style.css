@@ -192,6 +192,16 @@ p {
   flex: none;
   white-space: pre;
 }
+article small {
+  margin-top: 1vh;
+  font:
+    bold clamp(14px, 2.4vh, 23px) "Courier New",
+    monospace;
+}
+
+h2.failure {
+  --size: min(5vh, 6vw);
+}
 .bounce {
   transform-origin: center 85%;
   animation: pop 0.52s steps(6);

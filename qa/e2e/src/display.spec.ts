@@ -56,6 +56,23 @@ test("a real MCP publisher changes the Wokyis screen without a reload", async ({
     expect((await page.locator("p").boundingBox())?.height).toBe(originalLine?.height);
     await client.callTool({
       name: "report_activity",
+      arguments: { machine: "MacBook", state: "error", activity: "Build docs" },
+    });
+    await expect(page.getByRole("heading", { name: "Session failed" })).toBeVisible();
+    await expect(page.locator(".activity")).toHaveText("Build docs");
+    await expect(page.getByText("Check Pi Roam")).toBeVisible();
+    await expect(page).toHaveScreenshot("failure.png", {
+      animations: "disabled",
+      maxDiffPixelRatio: 0.001,
+    });
+    await client.callTool({
+      name: "report_activity",
+      arguments: { machine: "MacBook", state: "error" },
+    });
+    await expect(page.locator(".activity")).toHaveText("Check Pi Roam");
+    await expect(page.getByText("Build docs")).toHaveCount(0);
+    await client.callTool({
+      name: "report_activity",
       arguments: { machine: "MacBook", state: "idle", activity: "Finished" },
     });
     await expect(page.locator("p")).toHaveText("Finished");

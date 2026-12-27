@@ -32,14 +32,49 @@ function displayName(name: string) {
   );
 }
 
+type SessionRows = readonly { row: string; attention: string; name: string }[];
+const FAILURE_WINDOW_MS = 60_000;
+
+// Pi's touchedAt is the last message, not the failure time. Seed the first snapshot
+// silently, then remember each transition until the session leaves the failed state.
+function failureWindow() {
+  let deadlines: Map<string, number> | undefined;
+  return (rows: SessionRows, now: number) => {
+    const next = new Map<string, number>();
+    const visible: Rows[number][] = [];
+    let newest: Rows[number] | undefined;
+    let expiresAt = now;
+    for (const session of rows) {
+      if (session.attention !== "failed") {
+        visible.push(session);
+        continue;
+      }
+      const deadline =
+        deadlines === undefined ? 0 : (deadlines.get(session.row) ?? now + FAILURE_WINDOW_MS);
+      next.set(session.row, deadline);
+      if (deadline > expiresAt) {
+        newest = session;
+        expiresAt = deadline;
+      }
+    }
+    deadlines = next;
+    if (newest) {
+      visible.push(newest);
+    }
+    return { visible, remaining: expiresAt - now };
+  };
+}
+
 export function summarize(machine: string, rows: Rows, nameIndex?: number): Report {
   const working = rows.filter((row) => row.attention === "working");
   const active = working.length;
-  const current = nameIndex === undefined || !active ? undefined : working[nameIndex % active];
+  const failure = rows.find((row) => row.attention === "failed");
+  const current =
+    nameIndex === undefined ? undefined : active ? working[nameIndex % active] : failure;
   const activity = current && displayName(current.name);
   const state = active
     ? "working"
-    : rows.some((row) => row.attention === "failed")
+    : failure
       ? "error"
       : rows.some((row) => row.attention === "needs-you")
         ? "waiting"
@@ -54,10 +89,12 @@ export async function publish(
   source: {
     showNames: boolean;
     subscribe(changed: () => void): void;
-    snapshot(): Promise<Rows>;
+    snapshot(): Promise<SessionRows>;
     send(report: Report): Promise<void>;
   },
 ) {
+  const filterFailures = failureWindow();
+  let expiry: ReturnType<typeof setTimeout> | undefined;
   let nameIndex = 0;
   let dirty = true;
   let heartbeat = true;
@@ -84,7 +121,11 @@ export async function publish(
         continue;
       }
       dirty = false;
-      const rows = await source.snapshot();
+      const { visible: rows, remaining } = filterFailures(await source.snapshot(), Date.now());
+      clearTimeout(expiry);
+      if (remaining > 0) {
+        expiry = setTimeout(changed, remaining);
+      }
       if ((previous?.active ?? 0) < 2) {
         nameIndex = 0;
       }
@@ -110,6 +151,7 @@ export async function publish(
     }
   } finally {
     clearInterval(timer);
+    clearTimeout(expiry);
     signal.removeEventListener("abort", changed);
   }
 }
