@@ -219,6 +219,8 @@ test("Desk groups live helpers under their parent and directs the display withou
     await send([{ ...parent, phase: "tools" }]);
     await page.clock.fastForward(900);
     await expect(page.locator(".ratchet")).toHaveCSS("animation-name", "turn");
+    await expect(page.locator(".engine")).toBeVisible();
+    await expect(page.locator(".sweat")).toHaveCSS("animation-name", "drip");
     // The bolt advances with the wrench and stays put as the handle resets.
     const stroke = await page.locator(".portrait").evaluate((svg) => {
       const handle = svg.querySelector(".ratchet")!;
@@ -228,7 +230,12 @@ test("Desk groups live helpers under their parent and directs the display withou
           animation.pause();
           animation.currentTime = ms;
         }
-        return [getComputedStyle(handle).transform, getComputedStyle(bolt).transform];
+        return [
+          getComputedStyle(handle).transform,
+          getComputedStyle(bolt).transform,
+          getComputedStyle(svg.querySelector(".squint")!).opacity,
+          getComputedStyle(svg.querySelector(".sweat")!).transform,
+        ];
       };
       return { start: sample(0), pull: sample(650), reset: sample(1150) };
     });
@@ -236,6 +243,13 @@ test("Desk groups live helpers under their parent and directs the display withou
     expect(stroke.pull[1]).not.toBe(stroke.start[1]);
     expect(stroke.reset[0]).not.toBe(stroke.pull[0]);
     expect(stroke.reset[1]).toBe(stroke.pull[1]);
+    expect(stroke.pull[2]).toBe("1");
+    expect(stroke.reset[2]).toBe("0");
+    expect(stroke.pull[3]).not.toBe(stroke.start[3]);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator(".sweat")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".squint")).toHaveCSS("opacity", "1");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await send([{ ...parent, phase: "compacting" }]);
     await page.clock.fastForward(900);
     await expect(page.locator(".squish")).toHaveCSS("animation-name", "pack");

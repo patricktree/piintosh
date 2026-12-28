@@ -12,31 +12,42 @@ function Glove() {
     </g>
   );
 }
-function Ratchet() {
+function Engine() {
+  const cylinders = "M37 49h35v5H37zM39 44h7v5h-7zm12 0h7v5h-7zm12 0h7v5h-7z";
   return (
-    <g transform="translate(108 60)">
-      {/* Fixed workpiece. The wrench and bolt share the same local pivot. */}
-      <path d="M-16 -12H13V12H17V18H-20V12H-16z" stroke="white" strokeWidth="2" />
-      <path d="M-16 -12H13V12H17V18H-20V12H-16z" />
-      <path fill="white" d="M-13 -9H10V12H-13zM-17 14H14V16H-17z" />
-      <g className="ratchet">
-        <path
-          stroke="white"
-          strokeWidth="2"
-          d="M-39 -5H-11L-6 -12H5L11 -6H-3L-7 0L-3 6H11L5 12H-6L-11 5H-39z"
-        />
-        <path d="M-39 -5H-11L-6 -12H5L11 -6H-3L-7 0L-3 6H11L5 12H-6L-11 5H-39z" />
-        <path fill="white" d="M-32 -2H-11V2H-32zM-8 -5L-5 -10H3L5 -8H-4z" />
-        <g transform="translate(-42 -9)">
-          <Glove />
+    <>
+      {/* Exhaust elbow, stepped crankcase and mounting feet. */}
+      <g className="engine" stroke="black" strokeWidth="3" fill="white">
+        <path d="M37 67H21V48H12v-7h13v3h3v16h9z" />
+        <path d="M31 53h10v-6h28v5h21v21H77v4H43v-4H31z" />
+        <path stroke="white" strokeWidth="6" d={cylinders} />
+        <path strokeWidth="2" d={cylinders} />
+        {/* Cooling fins and flywheel */}
+        <path d="M49 59h16m-16 5h16m-16 5h16" />
+        <circle cx="39" cy="64" r="10" />
+        <circle cx="39" cy="64" r="4" />
+        <path d="M68 57h22v14H68z" />
+      </g>
+      <g transform="translate(79 63)">
+        <g className="ratchet">
+          <path
+            stroke="white"
+            strokeWidth="2"
+            d="M-39 -5H-11L-6 -12H5L11 -6H-3L-7 0L-3 6H11L5 12H-6L-11 5H-39z"
+          />
+          <path d="M-39 -5H-11L-6 -12H5L11 -6H-3L-7 0L-3 6H11L5 12H-6L-11 5H-39z" />
+          <path fill="white" d="M-32 -2H-11V2H-32zM-8 -5L-5 -10H3L5 -8H-4z" />
+          <g transform="translate(-42 -9)">
+            <Glove />
+          </g>
         </g>
+        <g className="bolt">
+          <path d="M-3 -5H3L6 0L3 5H-3L-6 0z" />
+          <path fill="white" d="M-4 -1H4V1H-4z" />
+        </g>
+        <path className="click-lines" d="M19 5l11 1v3l-11-2zm-2 4 9 5-2 2-9-5z" />
       </g>
-      <g className="bolt">
-        <path d="M-3 -5H3L6 0L3 5H-3L-6 0z" />
-        <path fill="white" d="M-4 -1H4V1H-4z" />
-      </g>
-      <path className="click-lines" d="M5 -17l4 -9 3 2-5 8zm6 2 7-5 1 4-7 3z" />
-    </g>
+    </>
   );
 }
 function Paper({ checklist }: { checklist: boolean }) {
@@ -112,7 +123,7 @@ export function Props({ pose }: { pose: Pose }) {
         </>
       );
     case "tools":
-      return <Ratchet />;
+      return <Engine />;
     case "searching":
       return (
         <g transform="translate(6 0)">

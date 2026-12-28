@@ -10,7 +10,6 @@
   animation-duration: 3.2s;
 }
 [data-pose="editing"] .focus,
-[data-pose="tools"] .focus,
 [data-pose="testing"] .focus {
   translate: 4px 1px;
 }
@@ -33,13 +32,81 @@
 .scribble {
   animation: scribble 1.4s steps(6) infinite;
 }
+/* The face dips on the power stroke and relaxes while the wrench resets. */
+.effort {
+  transform-origin: 61px 31px;
+  animation: heave 1.2s steps(3) infinite;
+}
+.recover {
+  opacity: 0;
+  animation: relax 1.2s steps(1) infinite;
+}
+.squint {
+  animation: squeeze 1.2s steps(1) infinite;
+}
+
+@keyframes relax {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  22% {
+    opacity: 0;
+  }
+}
+
+@keyframes squeeze {
+  0%,
+  75% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+}
+.sweat {
+  transform-origin: 30px 18px;
+  animation: drip 1.2s steps(8) infinite;
+}
+[data-device="macbook"] .sweat {
+  translate: -12px 0;
+}
+
+@keyframes heave {
+  0%,
+  95%,
+  100% {
+    transform: translateY(-1px) scaleY(1);
+  }
+  42%,
+  65% {
+    transform: translate(2px, 2px) scaleY(0.85);
+  }
+}
+
+@keyframes drip {
+  0%,
+  10% {
+    transform: scale(0);
+  }
+  36% {
+    transform: scale(1);
+  }
+  70% {
+    transform: translate(-3px, 10px);
+  }
+  86%,
+  100% {
+    transform: translate(-5px, 16px) scale(0);
+  }
+}
 /* Three 60-degree pulls turn the slotted bolt half a revolution. */
 .ratchet {
-  transform: rotate(32deg);
+  transform: rotate(136deg);
   animation: turn 1.2s steps(8) infinite;
 }
 .bolt {
-  transform: rotate(32deg);
+  transform: rotate(136deg);
   animation: tighten 3.6s steps(8) infinite;
 }
 .click-lines {
@@ -159,35 +226,35 @@
 @keyframes turn {
   0%,
   100% {
-    transform: rotate(8deg) translateX(0);
+    transform: rotate(112deg) translateX(0);
   }
   50%,
   62% {
-    transform: rotate(68deg) translateX(0);
+    transform: rotate(172deg) translateX(0);
   }
   72% {
-    transform: rotate(68deg) translateX(-6px);
+    transform: rotate(172deg) translateX(-6px);
   }
   92% {
-    transform: rotate(8deg) translateX(-6px);
+    transform: rotate(112deg) translateX(-6px);
   }
 }
 
 @keyframes tighten {
   0% {
-    transform: rotate(8deg);
+    transform: rotate(112deg);
   }
   16.667%,
   33.333% {
-    transform: rotate(68deg);
+    transform: rotate(172deg);
   }
   50%,
   66.667% {
-    transform: rotate(128deg);
+    transform: rotate(232deg);
   }
   83.333%,
   100% {
-    transform: rotate(188deg);
+    transform: rotate(292deg);
   }
 }
 
