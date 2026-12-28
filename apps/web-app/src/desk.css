@@ -220,9 +220,6 @@
   width: 100%;
   height: 34vh;
 }
-.supervising .blink {
-  translate: 0 3px;
-}
 .family .metadata {
   padding: 0 4vw;
 }
@@ -343,21 +340,21 @@
 }
 .delivery svg {
   flex: none;
-  width: 12vmin;
-  height: 9vmin;
+  width: 20vmin;
+  height: 12vmin;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .delivery svg:last-child {
-    animation: deliver 0.9s steps(9);
-  }
+.celebration .rest-mac {
+  animation: cheer 1.1s steps(6);
 }
 
-@keyframes deliver {
-  from {
-    transform: translate(0, 40vh);
+@keyframes cheer {
+  20%,
+  60% {
+    transform: translateY(-5vh);
   }
-  to {
-    transform: translate(0, 0);
+  40%,
+  80% {
+    transform: translateY(0);
   }
 }

@@ -11,9 +11,14 @@ import {
   plugin,
   SelectionList,
 } from "@earendil-works/pi-roam/v1";
-import { callerKey, SessionAccess, serveSelections } from "@earendil-works/pi-roam/v1/server";
+import {
+  callerKey,
+  SessionAccess,
+  serveSelections,
+  Things,
+} from "@earendil-works/pi-roam/v1/server";
 import { AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { configuration, publish, type SessionRow } from "./activity.ts";
+import { configuration, publish, sessionSummary, type SessionRow } from "./activity.ts";
 import { mcp } from "./mcp.ts";
 
 const activity = plugin("piintosh.activity");
@@ -103,6 +108,14 @@ export default defineFacet((host) => {
             notify = callback;
             watch.start(changed);
           },
+          factsOf: async (ids) => {
+            const things = await ctx.get(Things, {});
+            try {
+              return await things.factsOf({ rows: ids.filter(isSessionId) }, ctx);
+            } finally {
+              things.release();
+            }
+          },
           snapshot: async () => {
             while (view.list.value.moreAfter) {
               const before = view.list.value;
@@ -114,13 +127,7 @@ export default defineFacet((host) => {
               row,
               name,
               attention,
-              summary:
-                summary &&
-                typeof summary.run === "string" &&
-                typeof summary.busy === "number" &&
-                typeof summary.main === "string"
-                  ? { run: summary.run, busy: summary.busy, main: summary.main }
-                  : null,
+              summary: sessionSummary(summary),
             }));
             const working = new Set<string>(
               rows.filter((row) => row.attention === "working").map(({ row }) => row),

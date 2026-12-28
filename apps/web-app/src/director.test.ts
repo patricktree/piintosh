@@ -56,7 +56,7 @@ it("never replays returns from first snapshots, offline reports or heartbeats", 
     sessions: [{ ...row, returned: [{ key: "2", outcome: "failed" }] }],
   };
   expect(delivery([], [update])).toBeUndefined();
-  expect(delivery([machine], [update])?.failed).toBe(true);
+  expect(delivery([machine], [update])?.kind).toBe("failed");
   expect(delivery([update], [{ ...update, lastSeen: 3 }])).toBeUndefined();
   expect(delivery([machine], [{ ...update, online: false }])).toBeUndefined();
   expect(delivery([machine], [{ ...machine, sessions: [] }])).toBeUndefined();
@@ -65,4 +65,17 @@ it("does not make up elapsed time for aggregate reports", () => {
   expect(elapsed(undefined, 0)).toBe("");
   expect(elapsed(100, 0)).toBe("<1m");
   expect(elapsed(0, 3660000)).toBe("1h 1m");
+});
+it("only celebrates a reported answer for a previously active session", () => {
+  const update: Machine = {
+    ...machine,
+    lastSeen: 2,
+    state: "idle",
+    sessions: [],
+    answered: [{ key: "1", name: "Draft" }],
+  };
+  expect(delivery([machine], [update])?.kind).toBe("answered");
+  expect(delivery([], [update])).toBeUndefined();
+  expect(delivery([machine], [{ ...update, sessions: [row], state: "working" }])).toBeUndefined();
+  expect(delivery([update], [{ ...update, lastSeen: 3 }])).toBeUndefined();
 });

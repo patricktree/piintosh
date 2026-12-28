@@ -233,6 +233,43 @@ const parent = {
   helpers: [helper("private-child")],
 };
 
+it.each([
+  ["mcp__radius__webSearch", "searching"],
+  ["mcp__radius__tools_webSearch_run", "searching"],
+  ["pi__context__tools__search", "searching"],
+  ["grep", "searching"],
+  ["find", "searching"],
+  ["test", "testing"],
+  ["runTests", "testing"],
+  ["mcp__local_ci__run_tests", "testing"],
+  ["pi__subagents__tools__spawn", "delegating"],
+  ["pi__subagents__tools__send", "delegating"],
+  ["pi__subagents__tools__list", "tools"],
+  ["pi__terminals__tools__send", "tools"],
+  ["pi__context__tools__read", "reading"],
+  ["bash", "tools"],
+  ["codemode", "tools"],
+  ["mcp__test__latest", "tools"],
+  ["get_test_results", "tools"],
+  ["mcp__ci__describe__test", "tools"],
+])("maps explicit tool %s to %s for both main and helper", (tool, expected) => {
+  const main = helper("private-main");
+  const child = helper("private-child");
+  main.run.work.step.names = [tool];
+  child.run.work.step.names = [tool];
+  const session = sessionProjection()([{ ...parent, main, helpers: [child] }], 1)?.[0];
+  expect(session).toMatchObject({ phase: expected, helpers: [{ phase: expected }] });
+});
+
+it("prioritizes edits over concurrent search and read tools in either order", () => {
+  const main = helper("private-main");
+  const child = helper("private-child");
+  main.run.work.step.names = ["read", "search", "write"];
+  child.run.work.step.names = ["edit", "search", "read"];
+  const session = sessionProjection()([{ ...parent, main, helpers: [child] }], 1)?.[0];
+  expect(session).toMatchObject({ phase: "editing", helpers: [{ phase: "editing" }] });
+});
+
 it("projects only whitelisted busy facts and cleaned labels, including idle mains with helpers", () => {
   const project = sessionProjection();
   expect(project([parent], 100)).toEqual([
@@ -330,6 +367,91 @@ it("publishes a helper step or session swap even with identical aggregates", asy
       { key: "2", name: "Private Helper", phase: "compacting" },
       { key: "4", name: "Private Helper", phase: "compacting" },
     ]);
+  } finally {
+    stop.abort();
+    await run;
+    vi.useRealTimers();
+  }
+});
+
+it("looks up dropped busy sessions once and only signals confirmed session answers", async () => {
+  vi.useFakeTimers({ now: 0 });
+  const stop = new AbortController();
+  const summary = { ...parent.summary, busy: 1, answeredAt: 10 };
+  const before = { ...parent, name: "  Build\n desk ", summary, helpers: [] };
+  const idle = { ...summary, busy: 0, run: "idle", answeredAt: 11 };
+  const cases = [
+    idle,
+    { ...idle, answeredAt: 10 },
+    { ...idle, answeredAt: 9 },
+    { ...idle, main: "other" },
+    { ...idle, busy: 1 },
+    { ...idle, run: "failed" },
+    { ...idle, run: "stopped" },
+    { ...idle, run: "busy" },
+    { ...idle, answeredAt: "11" },
+    null,
+  ];
+  let rows: SessionRow[] = [
+    { ...before, attention: "failed", row: "old" },
+    ...cases.map((_, i) => ({ ...before, row: `private-${i}` })),
+    { ...before, row: "missing" },
+    { ...before, row: "helpers-only", summary: { ...summary, run: "idle" } },
+    { ...before, row: "no-baseline", summary: parent.summary },
+    { ...before, row: "waiting" },
+    { ...before, row: "still-working" },
+  ];
+  const factsOf = vi
+    .fn<(ids: string[]) => Promise<{ row: string; attention: string; summary: unknown }[]>>()
+    .mockResolvedValue(
+      cases.map((value, i) => ({ row: `private-${i}`, attention: "none", summary: value })),
+    );
+  const send = vi
+    .fn<(report: ReturnType<typeof summarize>) => Promise<void>>()
+    .mockResolvedValue(undefined);
+  let change: (() => void) | undefined;
+  const run = publish("A", stop.signal, {
+    subscribe(callback) {
+      change = callback;
+    },
+    snapshot: async () => rows,
+    send,
+    factsOf,
+  });
+  try {
+    await vi.advanceTimersByTimeAsync(1);
+    expect(factsOf).not.toHaveBeenCalled();
+    rows = [
+      { ...before, row: "waiting", attention: "needs-you" },
+      { ...before, row: "still-working" },
+    ];
+    change?.();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(factsOf).toHaveBeenCalledWith([...cases.map((_, i) => `private-${i}`), "missing"]);
+    const report = send.mock.calls.at(-1)?.[0];
+    expect(report?.answered).toEqual([{ key: "1", name: "Build desk" }]);
+    expect(report?.active).toBe(1);
+    expect(JSON.stringify(report)).not.toContain("private-");
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(send.mock.calls.at(-1)?.[0]).not.toHaveProperty("answered");
+    expect(factsOf).toHaveBeenCalledTimes(1);
+    factsOf.mockRejectedValueOnce(new Error("unavailable"));
+    rows = [];
+    change?.();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(send).toHaveBeenLastCalledWith({ machine: "A", state: "idle", active: 0, sessions: [] });
+
+    rows = Array.from({ length: 10 }, (_, i) => ({ ...before, name: "", row: `again-${i}` }));
+    change?.();
+    await vi.advanceTimersByTimeAsync(1);
+    const keys = send.mock.calls.at(-1)?.[0].sessions?.map(({ key }) => ({ key }));
+    factsOf.mockResolvedValueOnce(
+      rows.map(({ row }, i) => ({ row, attention: i === 0 ? "failed" : "none", summary: idle })),
+    );
+    rows = [];
+    change?.();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(send.mock.calls.at(-1)?.[0].answered).toEqual(keys?.slice(1, 9));
   } finally {
     stop.abort();
     await run;

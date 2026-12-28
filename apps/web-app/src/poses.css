@@ -1,0 +1,218 @@
+[data-pose="thinking"] .focus {
+  transform: translate(4px, -3px);
+  animation: none;
+}
+[data-pose="reading"] .focus {
+  animation: read-lines 2.4s steps(4) infinite;
+}
+[data-pose="delegating"] .focus {
+  translate: 0 2px;
+  animation-duration: 3.2s;
+}
+[data-pose="editing"] .focus,
+[data-pose="tools"] .focus,
+[data-pose="testing"] .focus {
+  translate: 4px 1px;
+}
+[data-pose="searching"] .focus {
+  translate: 3px 0;
+}
+[data-pose="compacting"] .focus {
+  transform-origin: 61px 26px;
+  animation: strain 3s steps(3) infinite;
+}
+.thought {
+  animation: dot 2.2s steps(2) infinite;
+}
+.ponder {
+  animation: ponder 1.6s steps(2) infinite;
+}
+.leaf {
+  animation: lift 2.4s steps(3) infinite;
+}
+.tick {
+  animation: checkmark 2.5s steps(1) infinite;
+}
+.scribble {
+  animation: scribble 1.4s steps(6) infinite;
+}
+.ratchet {
+  transform-origin: 92px 65px;
+  animation: turn 1.8s steps(5) infinite;
+}
+.inspect {
+  animation: inspect 3s steps(6) infinite;
+}
+.squish {
+  transform-origin: 95px 58px;
+  animation: pack 3s steps(6) infinite;
+}
+.press {
+  animation: press 3s steps(6) infinite;
+}
+.wave {
+  transform-origin: 94px 60px;
+  animation: wave-hand 3s steps(4) infinite;
+}
+.letter {
+  animation: arrive 0.65s steps(7);
+}
+.flap {
+  transform-origin: 95px 49px;
+  animation: open-letter 0.5s 0.65s steps(5) forwards;
+}
+
+@keyframes open-letter {
+  to {
+    transform: scaleY(-1);
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translate(24px, 32px);
+  }
+}
+
+@keyframes read-lines {
+  0%,
+  45%,
+  100% {
+    transform: translate(0, -2px);
+  }
+  37% {
+    transform: translateX(6px);
+  }
+  50% {
+    transform: translateY(1px);
+  }
+  88% {
+    transform: translate(6px, 1px);
+  }
+}
+
+@keyframes dot {
+  0%,
+  80% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+}
+
+@keyframes ponder {
+  30%,
+  70% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes lift {
+  80% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes checkmark {
+  0%,
+  85% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+}
+
+@keyframes scribble {
+  0%,
+  100% {
+    transform: translate(-5px, -6px);
+  }
+  30% {
+    transform: translate(0, -8px);
+  }
+  52% {
+    transform: translate(-4px, 0);
+  }
+  85% {
+    transform: translate(0, -2px);
+  }
+}
+
+@keyframes turn {
+  35%,
+  75% {
+    transform: rotate(-30deg);
+  }
+  55% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes inspect {
+  35% {
+    transform: translate(-5px, -5px);
+  }
+  70% {
+    transform: translate(2px, 4px);
+  }
+}
+
+@keyframes pack {
+  50%,
+  80% {
+    transform: scaleY(0.18);
+  }
+}
+
+@keyframes press {
+  50%,
+  80% {
+    transform: translateY(18px);
+  }
+}
+
+@keyframes strain {
+  35%,
+  70% {
+    transform: scaleY(0.3);
+  }
+  80% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes wave-hand {
+  10%,
+  30% {
+    transform: rotate(-22deg);
+  }
+  20%,
+  40% {
+    transform: rotate(15deg);
+  }
+}
+
+[data-pose="delegating"] .focus {
+  transform-origin: 61px 26px;
+  scale: 1 0.72;
+}
+[data-device="macbook"] .thought {
+  translate: 4px -6px;
+}
+[data-device="macbook"] .wave {
+  translate: 9px 0;
+}
+[data-device="macbook"] .tap {
+  stroke: white;
+  stroke-width: 0.7px;
+}
+[data-device="macbook"] .clack {
+  display: none;
+}
+[data-pose="reading"] .focus {
+  translate: 1px 0;
+}

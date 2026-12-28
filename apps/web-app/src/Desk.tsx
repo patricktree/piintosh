@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Machine, WorkSession } from "@piintosh/activity-contracts";
-import { Face } from "./Face";
+import { Face, isMacBook, usePose } from "./Face";
 import { Letters } from "./Letters";
 import { desk, elapsed, type Seat, type Delivery } from "./director";
 import "./desk.css";
@@ -13,11 +13,9 @@ const phaseNames = {
   tools: "Tools",
   compacting: "Compacting",
   testing: "Testing",
+  searching: "Searching",
   delegating: "Delegating",
 };
-function phase(row: Pick<WorkSession, "phase">) {
-  return phaseNames[row.phase ?? "working"];
-}
 function name(row: Seat) {
   return row.name || (row.total > 1 ? `${row.total} sessions` : "Session");
 }
@@ -32,54 +30,78 @@ function Banner({ text, page }: { text: string; page?: string }) {
     </div>
   );
 }
-function MiniCount({ count }: { count: number }) {
+function MiniCount({ count, machine }: { count: number; machine: string }) {
   if (!count) {
     return null;
   }
   return (
     <span className="helper-count" aria-label={quantity(count, "active subagent")}>
-      <img alt="" src="/mac.svg" />+{count}
+      <img alt="" src={isMacBook(machine) ? "/macbook.svg" : "/mac.svg"} />+{count}
     </span>
   );
 }
-function Metadata({ row, now }: { row: Seat; now: number }) {
+function Metadata({
+  row,
+  now,
+  pose,
+}: {
+  row: Seat;
+  now: number;
+  pose: NonNullable<WorkSession["phase"]>;
+}) {
   return (
     <div className="metadata">
       <span>{row.machine}</span>
-      <span>{row.total > 1 ? `${row.total} active` : phase(row)}</span>
+      <span>{row.total > 1 ? `${row.total} active` : phaseNames[pose]}</span>
       <time>{elapsed(row.startedAt, now)}</time>
     </div>
   );
 }
 function SessionCard({ row, now }: { row: Seat; now: number }) {
+  const pose = usePose(row.phase);
   return (
     <div className="session-card">
       <div className="session-mac">
-        <Face mood={row.phase === "delegating" ? "idle" : "working"} />
+        <Face mood="working" phase={pose} machine={row.machine} />
       </div>
       <div className="session-info">
         <div className="row-title">
           <strong title={row.name}>{name(row)}</strong>
-          <MiniCount count={row.subagents} />
+          <MiniCount machine={row.machine} count={row.subagents} />
         </div>
-        <Metadata row={row} now={now} />
+        <Metadata row={row} now={now} pose={pose} />
       </div>
     </div>
   );
 }
+function Helper({ row, index }: { row: Seat; index: number }) {
+  const helper = row.helpers?.[index];
+  const pose = usePose(helper?.phase);
+  return (
+    <div className="helper">
+      <div className="mini">
+        <Face mood="working" phase={pose} machine={row.machine} />
+      </div>
+      <strong title={helper?.name}>
+        {helper?.name || (helper?.phase ? phaseNames[pose] : `Helper ${index + 1}`)}
+      </strong>
+    </div>
+  );
+}
 function Family({ row, now }: { row: Seat; now: number }) {
+  const pose = usePose(row.phase);
   const n = row.subagents;
   const many = n > 8;
   const columns = n < 4 ? n : Math.ceil(n / 2);
   return (
     <div className={`family ${n >= 4 && !many ? "two-tiers" : ""}`}>
-      <div className={`parent ${row.phase === "delegating" ? "supervising" : ""}`}>
-        <Face mood={row.phase === "delegating" ? "idle" : "working"} />
+      <div className="parent">
+        <Face mood="working" phase={pose} machine={row.machine} />
       </div>
-      <Metadata row={row} now={now} />
+      <Metadata row={row} now={now} pose={pose} />
       {many ? (
         <div className="many">
-          <MiniCount count={n} /> subagents
+          <MiniCount machine={row.machine} count={n} /> subagents
         </div>
       ) : (
         <div className="tree">
@@ -93,17 +115,11 @@ function Family({ row, now }: { row: Seat; now: number }) {
                     const index = i + offset;
                     const helper = row.helpers?.[index];
                     return (
-                      <div
-                        className="helper"
+                      <Helper
                         key={helper?.key === undefined ? `slot:${index}` : `helper:${helper.key}`}
-                      >
-                        <div className="mini">
-                          <Face mood="working" />
-                        </div>
-                        <strong title={helper?.name}>
-                          {helper?.name || (helper?.phase ? phase(helper) : `Helper ${index + 1}`)}
-                        </strong>
-                      </div>
+                        row={row}
+                        index={index}
+                      />
                     );
                   })}
                 </div>
@@ -139,7 +155,7 @@ function Rest({ model, now }: { model: ReturnType<typeof desk>; now: number }) {
       <Banner text={headline} />
       <div className="rest">
         <div className="rest-mac">
-          <Face mood={mood} />
+          <Face mood={mood} machine={alert?.machine ?? model.restMachine} />
         </div>
         {sleeping ? (
           <>
@@ -212,21 +228,38 @@ export function Desk({
   }, []);
   const model = desk(machines, offline);
   const first = model.rows[0];
+  const answered =
+    notice?.kind === "answered" &&
+    machines.some((m) => m.online && m.machine === notice.machine) &&
+    !model.rows.some((row) => row.id === notice.parent);
+  if (answered && !first && model.mood === "sleeping") {
+    return (
+      <div className="desk">
+        <Banner text={notice.machine} />
+        <div className="rest celebration" key={notice.id}>
+          <div className="rest-mac">
+            <Face machine={notice.machine} mood="idle" />
+          </div>
+          <strong>{notice.text}</strong>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="desk">
-      {notice && model.rows.some((row) => row.id === notice.parent) && (
-        <output key={notice.id} className="delivery">
-          <Face mood={notice.failed ? "error" : "idle"} />
-          <strong>{notice.text}</strong>
-          {notice.failed ? (
-            "!"
-          ) : (
-            <svg viewBox="0 0 32 22" aria-hidden="true">
-              <path fill="white" stroke="black" strokeWidth="2" d="M1 1h30v20H1zM1 1l15 12 15-12" />
-            </svg>
-          )}
-        </output>
-      )}
+      {notice &&
+        first &&
+        (answered ||
+          (notice.kind !== "answered" && model.rows.some((row) => row.id === notice.parent))) && (
+          <output key={notice.id} className="delivery">
+            <Face
+              mood={notice.kind === "failed" ? "error" : "idle"}
+              machine={notice.machine}
+              returned={notice.kind === "returned"}
+            />
+            <strong>{notice.text}</strong>
+          </output>
+        )}
       {!first ? (
         <Rest model={model} now={now} />
       ) : model.rows.length > 1 ? (

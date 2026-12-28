@@ -12,6 +12,8 @@ Open `/` on the display. No controls, cursor or scrolling are needed. The layout
 - One session fills the screen. Up to three busy helpers sit under their parent, four to eight in two rows, and nine or more become a count. An envelope briefly marks an observed return; a failed helper gets an alert. Disappearance alone means neither.
 - Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. A miniature Macintosh and `+N` count active helpers, not extra sessions.
 
+A machine label containing `MacBook` uses a laptop avatar, including for its helpers. Other machines keep the upright Macintosh. Look for thinking dots, a document, pencil, magnifier, checklist, wrench or a stack of papers being packed away. A raised hand means the publisher reported a request for input. A brief bounce marks an observed final answer, not proof of success. Reduced motion keeps the props but stops the animations.
+
 ![A session with three active subagents](qa/e2e/snapshots/display.spec.ts/team--docker.png)
 
 ## Run locally
@@ -24,7 +26,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the Vite address (normally <http://localhost:5173>). For the previous interactive display, use `/?classic`. Its **Piintosh** menu includes development-only expressions; choose **Live feed** to resume. **Machines** pins a machine or cycles online machines every 12 seconds. **View** zooms or enters fullscreen. Click the face to say hello. While working, the Macintosh types on a tiny keyboard. Reduced motion keeps the same pose without animation.
+Open the Vite address (normally <http://localhost:5173>). For the previous interactive display, use `/?classic`. Its **Piintosh** menu includes development-only expressions; choose **Live feed** to resume. **Machines** pins a machine or cycles online machines every 12 seconds. **View** zooms or enters fullscreen. Click the face to say hello. Generic work keeps the typing pose.
 
 The local hub listens on `127.0.0.1:1984`. For a live demo without Pi Roam, run this in another terminal. Change the state to `idle` to finish, or leave it alone for 45 seconds to see offline mode.
 

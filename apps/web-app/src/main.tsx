@@ -257,7 +257,12 @@ function Classic({ machines, offline }: typeof feed) {
           </div>
           <article aria-live="polite">
             <button className="hero" aria-label="Say hello" onClick={() => setWave((w) => w + 1)}>
-              <Face key={`${title}-${mood}-${wave}`} mood={mood} />
+              <Face
+                key={`${title}-${mood}-${wave}`}
+                mood={mood}
+                machine={machine?.machine}
+                phase={machine?.sessions?.find((s) => s.name === activity)?.phase}
+              />
             </button>
             <h2 className={mood === "error" ? "failure" : undefined}>
               <Letters text={labels[mood][0]} />
