@@ -12,6 +12,33 @@ function Glove() {
     </g>
   );
 }
+function Ratchet() {
+  return (
+    <g transform="translate(108 60)">
+      {/* Fixed workpiece. The wrench and bolt share the same local pivot. */}
+      <path d="M-16 -12H13V12H17V18H-20V12H-16z" stroke="white" strokeWidth="2" />
+      <path d="M-16 -12H13V12H17V18H-20V12H-16z" />
+      <path fill="white" d="M-13 -9H10V12H-13zM-17 14H14V16H-17z" />
+      <g className="ratchet">
+        <path
+          stroke="white"
+          strokeWidth="2"
+          d="M-39 -5H-11L-6 -12H5L11 -6H-3L-7 0L-3 6H11L5 12H-6L-11 5H-39z"
+        />
+        <path d="M-39 -5H-11L-6 -12H5L11 -6H-3L-7 0L-3 6H11L5 12H-6L-11 5H-39z" />
+        <path fill="white" d="M-32 -2H-11V2H-32zM-8 -5L-5 -10H3L5 -8H-4z" />
+        <g transform="translate(-42 -9)">
+          <Glove />
+        </g>
+      </g>
+      <g className="bolt">
+        <path d="M-3 -5H3L6 0L3 5H-3L-6 0z" />
+        <path fill="white" d="M-4 -1H4V1H-4z" />
+      </g>
+      <path className="click-lines" d="M5 -17l4 -9 3 2-5 8zm6 2 7-5 1 4-7 3z" />
+    </g>
+  );
+}
 function Paper({ checklist }: { checklist: boolean }) {
   return (
     <g>
@@ -57,12 +84,6 @@ export function Props({ pose }: { pose: Pose }) {
               height="6"
             />
           ))}
-          <g transform="translate(62 40)">
-            <g className="ponder">
-              <Glove />
-              <path stroke="black" strokeWidth="2" fill="white" d="M8 5V-5h6V6" />
-            </g>
-          </g>
         </>
       );
     case "reading":
@@ -91,20 +112,7 @@ export function Props({ pose }: { pose: Pose }) {
         </>
       );
     case "tools":
-      return (
-        <g className="ratchet">
-          <path
-            stroke="white"
-            strokeWidth="2"
-            d="M87 71V62l16-20V32l6-6h8l-8 9 6 5 9-9v11l-7 7h-6L96 72z"
-          />
-          <path d="M87 71V62l16-20V32l6-6h8l-8 9 6 5 9-9v11l-7 7h-6L96 72z" />
-          <path fill="white" d="M92 64l15-20 2 2-15 20zM106 36l8 8h4l-3 2h-5l-4-4z" />
-          <g transform="translate(83 55)">
-            <Glove />
-          </g>
-        </g>
-      );
+      return <Ratchet />;
     case "searching":
       return (
         <g transform="translate(6 0)">

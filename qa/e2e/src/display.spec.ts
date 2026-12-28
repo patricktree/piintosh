@@ -154,6 +154,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator(".helper strong")).toHaveText(["Schema", "UI", "Tests"]);
     await expect(page.locator('.family [data-device="macbook"]')).toHaveCount(4);
     await expect(page.locator(".helper .thought")).toHaveCount(3);
+    await expect(page.locator(".helper .thought").first()).toHaveCSS("animation-name", "none");
     await expect(page.locator(".helper .scribble")).toHaveCSS("animation-name", "none");
     await expect(page.locator(".helper .tick")).toHaveCount(3);
     await snapshot("team");
@@ -209,12 +210,32 @@ test("Desk groups live helpers under their parent and directs the display withou
     await send([], "Mac mini");
     await expect(page.locator(".rest time")).toBeVisible();
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    await send([{ ...parent, phase: "thinking" }]);
+    await expect(page.locator(".focus")).toHaveCSS("animation-name", "ponder");
     await send([{ ...parent, phase: "searching" }]);
+    await page.clock.fastForward(900);
     await expect(page.locator(".inspect")).toHaveCSS("animation-name", "inspect");
     await send([{ ...parent, phase: "reading" }]);
     await send([{ ...parent, phase: "tools" }]);
     await page.clock.fastForward(900);
     await expect(page.locator(".ratchet")).toHaveCSS("animation-name", "turn");
+    // The bolt advances with the wrench and stays put as the handle resets.
+    const stroke = await page.locator(".portrait").evaluate((svg) => {
+      const handle = svg.querySelector(".ratchet")!;
+      const bolt = svg.querySelector(".bolt")!;
+      const sample = (ms: number) => {
+        for (const animation of svg.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = ms;
+        }
+        return [getComputedStyle(handle).transform, getComputedStyle(bolt).transform];
+      };
+      return { start: sample(0), pull: sample(650), reset: sample(1150) };
+    });
+    expect(stroke.pull[0]).not.toBe(stroke.start[0]);
+    expect(stroke.pull[1]).not.toBe(stroke.start[1]);
+    expect(stroke.reset[0]).not.toBe(stroke.pull[0]);
+    expect(stroke.reset[1]).toBe(stroke.pull[1]);
     await send([{ ...parent, phase: "compacting" }]);
     await page.clock.fastForward(900);
     await expect(page.locator(".squish")).toHaveCSS("animation-name", "pack");
