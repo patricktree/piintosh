@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import {
   configuration,
+  projectLabel,
   publish,
   sessionProjection,
   summarize,
@@ -452,6 +453,79 @@ it("looks up dropped busy sessions once and only signals confirmed session answe
     change?.();
     await vi.advanceTimersByTimeAsync(1);
     expect(send.mock.calls.at(-1)?.[0].answered).toEqual(keys?.slice(1, 9));
+  } finally {
+    stop.abort();
+    await run;
+    vi.useRealTimers();
+  }
+});
+
+it("takes only the nearest accessible project name, never a generic ancestor", () => {
+  const project = { kind: "pi.coding.project", name: "Piintosh", present: true };
+  const group = { kind: "pi.things.workspace", name: "Private group", present: true };
+  expect(
+    projectLabel({
+      kind: "ready",
+      path: [group, project, { ...project, name: " Nested\n Project " }, group],
+    }),
+  ).toBe("Nested Project");
+  expect(projectLabel({ kind: "ready", path: [group] })).toBeUndefined();
+  expect(
+    projectLabel({ kind: "ready", path: [project, { ...project, present: false }] }),
+  ).toBeUndefined();
+  expect(projectLabel({ kind: "denied" })).toBeUndefined();
+  expect(
+    summarize("A", [{ attention: "failed", name: "Test", project: "Piintosh" }]).activity,
+  ).toBe("Piintosh / Test");
+  const long = summarize("A", [
+    { attention: "working", name: "A".repeat(100), project: "B".repeat(100) },
+  ]).activity;
+  expect(long).toHaveLength(100);
+  expect(long).toContain("… / A");
+});
+
+it("shares the project and session separately, handles a rename and clears stale projects on lookup failure", async () => {
+  vi.useFakeTimers({ now: 0 });
+  const stop = new AbortController();
+  const send = vi
+    .fn<(report: ReturnType<typeof summarize>) => Promise<void>>()
+    .mockResolvedValue(undefined);
+  let name = "Piintosh";
+  const locate = vi.fn<() => Promise<Parameters<typeof projectLabel>[0]>>(async () => {
+    if (!name) {
+      throw new Error("unavailable");
+    }
+    return {
+      kind: "ready" as const,
+      path: [{ kind: "pi.coding.project", present: true, name, workspace: "private-id" }],
+    };
+  });
+  const run = publish("Mac mini", stop.signal, {
+    subscribe: () => {},
+    snapshot: async () => [
+      { ...parent, name: "Avatar Improvements" },
+      { ...parent, row: "old", attention: "failed" },
+    ],
+    send,
+    locate,
+  });
+  try {
+    await vi.advanceTimersByTimeAsync(1);
+    expect(locate).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toMatchObject({
+      activity: "Piintosh / Avatar Improvements",
+      sessions: [
+        { project: "Piintosh", name: "Avatar Improvements", helpers: [{ name: "Private Helper" }] },
+      ],
+    });
+    expect(JSON.stringify(send.mock.calls)).not.toContain("private-id");
+    name = "Desk";
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(send.mock.calls.at(-1)?.[0].sessions?.[0]?.project).toBe("Desk");
+    name = "";
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(send.mock.calls.at(-1)?.[0].activity).toBe("Avatar Improvements");
+    expect(send.mock.calls.at(-1)?.[0].sessions?.[0]).not.toHaveProperty("project");
   } finally {
     stop.abort();
     await run;

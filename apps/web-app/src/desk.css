@@ -42,7 +42,7 @@
   content: "";
   background: repeating-linear-gradient(black 0 0.76vmin, transparent 0.76vmin 1.55vmin);
 }
-.banner span {
+.banner > span {
   font-size: 0.76em;
 }
 .rest,
@@ -357,4 +357,35 @@
   80% {
     transform: translateY(0);
   }
+}
+
+/* Fit ordinary project / session pairs on one line. If either is unusually
+   long, shorten that part independently instead of losing the other one. */
+.desk .qualified {
+  display: grid;
+  grid-template-columns: minmax(0, auto) max-content minmax(0, auto);
+  align-items: baseline;
+  font-size: clamp(0.65em, calc(143vw / var(--chars)), 1em);
+  letter-spacing: -0.04em;
+  white-space: pre;
+}
+.qualified span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qualified span:first-child {
+  font-weight: normal;
+}
+.solo .qualified {
+  font-size: clamp(0.6em, calc(158vw / var(--chars)), 1em);
+}
+.pair .qualified {
+  font-size: clamp(0.58em, calc(78vw / var(--chars)), 1em);
+}
+.compact .qualified {
+  font-size: clamp(0.55em, calc(120vw / var(--chars)), 1em);
+}
+.compact .qualified:has(+ .helper-count) {
+  font-size: clamp(0.55em, calc(103vw / var(--chars)), 1em);
 }

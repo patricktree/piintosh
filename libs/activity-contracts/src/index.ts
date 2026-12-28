@@ -31,6 +31,7 @@ const session = z
     key: label(48),
     name: label(100).optional(),
     phase: phase.optional(),
+    project: label(100).optional(),
     startedAt: z.number().int().nonnegative().optional(),
     subagents: z.number().int().min(0).max(10000),
     helpers: z.array(helper).max(8).refine(uniqueKeys).optional(),
@@ -71,3 +72,21 @@ export const reportSchema = z
   );
 export type Report = z.infer<typeof reportSchema>;
 export type Machine = Report & { lastSeen: number; online: boolean };
+
+// Aggregate displays and transient alerts have one 100-character label.
+// Keep room for the session even when the project alone exceeds the budget.
+export function sessionTitle({ project, name }: Pick<WorkSession, "project" | "name">) {
+  if (!project || !name) {
+    return name || project;
+  }
+  const prefix = shorten(project, Math.max(40, 97 - name.length));
+  return `${prefix} / ${shorten(name, 97 - prefix.length)}`;
+}
+
+const shorten = (text: string, limit: number) =>
+  text.length <= limit
+    ? text
+    : text
+        .slice(0, limit - 1)
+        .replace(/[\uD800-\uDBFF]$/u, "")
+        .trimEnd() + "…";

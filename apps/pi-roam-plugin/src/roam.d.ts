@@ -17,6 +17,13 @@ declare module "@earendil-works/pi-roam/v1" {
   type Context = Ctx<PiRoamPrincipal>;
   type Ctx<P> = {
     principal?: P;
+    get(
+      token: typeof Locate,
+      params: typeof NOT_ASKED & { workspace: SessionId },
+    ): Promise<{
+      located: { value: Parameters<typeof import("./activity.ts").projectLabel>[0] };
+      release(): void;
+    }>;
     abortSignal?: AbortSignal;
     get(
       token: typeof import("@earendil-works/pi-roam/v1/server").Things,
@@ -65,6 +72,8 @@ declare module "@earendil-works/pi-roam/v1" {
       more(ctx: Context): Promise<void>;
     }>;
   };
+  export const Locate: unique symbol;
+  export const NOT_ASKED: { thing: ""; person: ""; group: ""; under: "" };
   export const SelectionList: unique symbol;
   export const PI_WORKSPACE: string;
   export function plugin(name: string): {

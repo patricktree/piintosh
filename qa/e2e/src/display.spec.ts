@@ -150,7 +150,23 @@ test("Desk groups live helpers under their parent and directs the display withou
     await send([parent]);
     await expect(page.locator(".solo strong")).toHaveText("Cover images");
     await snapshot("focus");
+    const qualified = { ...parent, project: "Piintosh", name: "Avatar Improvements" };
+    await send([qualified]);
+    await expect(page.locator(".solo strong")).toHaveText("Piintosh / Avatar Improvements");
+    await snapshot("project");
+    await send([{ ...qualified, project: "P".repeat(100) }]);
+    await expect(page.locator(".qualified span").last()).toHaveText("Avatar Improvements");
+    await expect(page.locator(".qualified span").first()).toHaveText("P".repeat(100));
+    expect(
+      await page
+        .locator(".qualified span")
+        .last()
+        .evaluate((el) => el.clientWidth),
+    ).toBeGreaterThan(300);
+    await send([{ ...team, project: "Studio" }]);
+    await expect(page.locator(".banner h1")).toHaveText("Studio / Cover images");
     await send([team]);
+    await expect(page.locator(".banner h1")).toHaveText("Cover images");
     await expect(page.locator(".helper strong")).toHaveText(["Schema", "UI", "Tests"]);
     await expect(page.locator('.family [data-device="macbook"]')).toHaveCount(4);
     await expect(page.locator(".helper .thought")).toHaveCount(3);
@@ -178,10 +194,16 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.getByRole("status")).toContainText("UI failed");
     await page.clock.fastForward(3100);
     await send([team]);
-    const other = { ...parent, name: "Fix CI", startedAt: now - 360000 };
+    const other = { ...qualified, startedAt: now - 360000 };
     await send([other], "Mac mini");
     await expect(page.locator(".pair .session-card")).toHaveCount(2);
     await expect(page.locator(".pair .helper-count")).toHaveText("+3");
+    await expect(page.locator(".pair .qualified")).toHaveText("Piintosh / Avatar Improvements");
+    expect(
+      await page
+        .locator(".pair .qualified span")
+        .evaluateAll((parts) => parts.every((part) => part.scrollWidth <= part.clientWidth)),
+    ).toBe(true);
     const audio = {
       ...parent,
       key: "s2",
@@ -205,7 +227,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator(".banner span")).toHaveText("1/2");
     await page.clock.fastForward(10001);
     await expect(page.locator(".banner span")).toHaveText("2/2");
-    await expect(page.getByText("Fix CI")).toBeVisible();
+    await expect(page.getByText("Avatar Improvements")).toBeVisible();
     await send([]);
     await send([], "Mac mini");
     await expect(page.locator(".rest time")).toBeVisible();
