@@ -2,6 +2,8 @@
 
 A native Pi Roam v1 server plugin that publishes session and subagent activity to the Piintosh hub. No worker installation, agent instructions, MCP configuration in Pi or open browser tab required.
 
+**Before installing or upgrading:** a configured publisher always shares available session and subagent names. Older name-sharing settings no longer apply. Only enable the publisher where everyone with hub access may see these labels.
+
 ## Install on each Pi Roam server
 
 1. From the repository root with dependencies installed, run `pnpm --filter @piintosh/pi-roam-plugin build`. The installable folder is `apps/pi-roam-plugin/dist/`, not the source directory. The bundle includes its dependencies except for the API modules supplied by Pi Roam.
@@ -17,8 +19,8 @@ The publisher sends `machine`, `state`, `active` and `sessions` to `report_activ
 
 - Each working session gets a temporary key, time first observed working, broad phase and foreground helper count (Pi's busy conversations minus the main if busy, capped at 10,000). A session with an idle main and busy helpers is still working.
 - While working, the plugin watches the server's `AgentKind` conversation and subagent lists via `SessionAccess`. It does not start workers. It sends details for up to eight busy registered helpers (temporary key and phase). If lists are unavailable, the selection still supplies counts. Phases reflect reported steps; `read`, `edit` and `write` are mapped to broad categories. At most eight previously busy helpers observed becoming idle or failed appear in `returned` for one update while the session is still working. Disappearing or stopped helpers do not imply success. Updates can coalesce; this is not an event log.
-- This reveals work timing, concurrency and kinds of work. Keys are local counters for the current publisher, not Pi identifiers. No raw session or conversation IDs, transcripts, paths, prompts, tool names or arguments, or failure details are sent. Names are off by default.
+- This reveals work timing, concurrency and kinds of work. Keys are local counters for the current publisher, not Pi identifiers. No raw session or conversation IDs, transcripts, paths, prompts, tool names or arguments, or failure details are sent.
 
-Set `PIINTOSH_SESSION_NAMES=1` in the Pi Roam server environment and restart to share all working session names, reported helper names and the most recent failed session name during an alert. The legacy `activity` label still rotates working names every 15 seconds. Labels are cleaned and limited to 100 characters. **Names may contain sensitive information, including text from a first message**, visible to everyone with hub access. The last report remains readable via `/events` until replaced or the hub restarts, even offline. Leave the option unset to suppress names.
+Reports include available working session names, reported helper names and the affected session name during a failure or waiting alert. The legacy `activity` label still rotates working names every 15 seconds. Labels are cleaned and limited to 100 characters. **Names may contain sensitive information, including text from a first message**, visible to everyone with hub access. The last report remains readable via `/events` until replaced or the hub restarts, even offline. Disable the publisher to stop reporting.
 
 Run `pnpm --filter @piintosh/pi-roam-plugin test` for offline tests. The local declarations describe the subset of virtual Pi API imports used here; they do not replace a smoke test in a disposable Pi Roam installation.

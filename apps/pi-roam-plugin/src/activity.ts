@@ -14,7 +14,7 @@ export function configuration(env: NodeJS.ProcessEnv) {
   if (!reportSchema.shape.machine.safeParse(machine).success) {
     throw new Error("Invalid PIINTOSH_MACHINE");
   }
-  return { machine, url, showNames: env.PIINTOSH_SESSION_NAMES === "1" };
+  return { machine, url };
 }
 
 type Rows = readonly { attention: string; name: string }[];
@@ -67,14 +67,15 @@ function phase(agent?: AgentRow): WorkSession["phase"] {
   }
 }
 
+function label(name: string) {
+  const clean = displayName(name);
+  return clean ? { name: clean } : {};
+}
+
 // Only retain local ids for the current working stretch. Never spread a Pi row into a report.
-export function sessionProjection(showNames: boolean) {
+export function sessionProjection() {
   let sequence = 0;
   const allocate = () => String(++sequence);
-  const label = (name: string) => {
-    const clean = showNames && displayName(name);
-    return clean ? { name: clean } : {};
-  };
   const active = new Map<string, { key: string; startedAt: number; keys: Map<string, string> }>();
   return (rows: SessionRows, now: number): WorkSession[] | undefined => {
     const working = rows.filter((session) => session.attention === "working");
@@ -168,20 +169,14 @@ function failureWindow() {
   };
 }
 
-export function summarize(machine: string, rows: Rows, nameIndex?: number): Report {
+export function summarize(machine: string, rows: Rows, nameIndex = 0): Report {
   const working = rows.filter((row) => row.attention === "working");
   const active = working.length;
   const failure = rows.find((row) => row.attention === "failed");
-  const current =
-    nameIndex === undefined ? undefined : active ? working[nameIndex % active] : failure;
+  const waiting = rows.find((row) => row.attention === "needs-you");
+  const current = active ? working[nameIndex % active] : (failure ?? waiting);
   const activity = current && displayName(current.name);
-  const state = active
-    ? "working"
-    : failure
-      ? "error"
-      : rows.some((row) => row.attention === "needs-you")
-        ? "waiting"
-        : "idle";
+  const state = active ? "working" : failure ? "error" : waiting ? "waiting" : "idle";
   return { machine, state, active: Math.min(active, 10000), ...(activity ? { activity } : {}) };
 }
 
@@ -190,14 +185,13 @@ export async function publish(
   machine: string,
   signal: AbortSignal,
   source: {
-    showNames: boolean;
     subscribe(changed: () => void): void;
     snapshot(): Promise<SessionRows>;
     send(report: Report): Promise<void>;
   },
 ) {
   const filterFailures = failureWindow();
-  const sessions = sessionProjection(source.showNames);
+  const sessions = sessionProjection();
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let nameIndex = 0;
   let dirty = true;
@@ -235,7 +229,7 @@ export async function publish(
       if ((previous?.active ?? 0) < 2) {
         nameIndex = 0;
       }
-      const report = summarize(machine, rows, source.showNames ? nameIndex : undefined);
+      const report = summarize(machine, rows, nameIndex);
       const work = sessions(rows, now);
       if (work) {
         report.sessions = work;

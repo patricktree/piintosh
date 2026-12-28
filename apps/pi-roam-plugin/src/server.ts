@@ -99,7 +99,6 @@ export default defineFacet((host) => {
       const changed = async () => notify();
       try {
         await publish(config.machine, signal, {
-          showNames: config.showNames,
           subscribe: (callback) => {
             notify = callback;
             watch.start(changed);
