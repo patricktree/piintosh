@@ -5,7 +5,30 @@ import type { Report, WorkSession } from "@piintosh/activity-contracts";
 
 export type Mood = Report["state"] | "offline" | "hello";
 
-function Expression({ mood, typing }: { mood: Mood; typing: boolean }) {
+function Effort() {
+  return (
+    <>
+      <g fill="white" className="effort">
+        {/* Squeezed eyes and clenched teeth, distinct from the failure face. */}
+        <path
+          className="squint"
+          d="M46 20h5v2h4v2h3v4h-4v2h-8v-3h6v-2h-3v-2h-3zm30 0h-5v2h-4v2h-3v4h4v2h8v-3h-6v-2h3v-2h3z"
+        />
+        <path className="recover" d="M50 22h5v8h-5zm19 0h5v8h-5z" />
+        <path d="M53 33h16v2h2v5H51v-5h2z" />
+        <path stroke="black" d="M56 34v5m5-5v5m5-5v5m-15-2h20" />
+      </g>
+      <g className="sweat">
+        <path stroke="white" strokeWidth="2" d="M29 9h3v6h2v4h2v7h-3v3h-7v-2h-3v-7h2v-4h2v-4h2z" />
+        <path fill="white" d="M26 21h2v3h3v2h-5z" />
+      </g>
+    </>
+  );
+}
+function Expression({ mood, pose }: { mood: Mood; pose: Pose | undefined }) {
+  if (pose === "tools") {
+    return <Effort />;
+  }
   if (mood === "working") {
     return (
       <g fill="white">
@@ -13,7 +36,7 @@ function Expression({ mood, typing }: { mood: Mood; typing: boolean }) {
           <path d="M49 21h5v9h-5zm19 0h5v9h-5z" />
         </g>
         <path d="M53 33h3v2h3v1h4v-1h3v-2h3v3h-3v2h-3v1h-4v-1h-3v-2h-3z" />
-        {typing && <path className="scan" d="M48 43h7v2h-7zm9 0h7v2h-7zm9 0h7v2h-7z" />}
+        {pose === "working" && <path className="scan" d="M48 43h7v2h-7zm9 0h7v2h-7zm9 0h7v2h-7z" />}
       </g>
     );
   }
@@ -261,7 +284,7 @@ export function Face({
             <path fill="white" d="M39 56h4v1h-1v3h-1v-3h-1v3h-1z" />
           </>
         )}
-        <Expression mood={mood} typing={typing} />
+        <Expression mood={mood} pose={pose} />
       </g>
       {typing && <Typing book={book} />}
       {pose && <Props pose={pose} />}
