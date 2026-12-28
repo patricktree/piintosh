@@ -2,15 +2,50 @@
 declare module "@earendil-works/pi-roam/v1" {
   type Host = { readonly hostBrand: unique symbol };
   type Selection = { readonly name: string };
-  type Context = {
+  type Watch = { start(onChange: () => Promise<void>): void; stop(): Promise<void> };
+  type Live<T> = { readonly value: T; watch(ctx: Context): Promise<Watch> };
+  type Agents = Live<{ rows: readonly import("./activity.ts").AgentRow[] }>;
+  export function until<T>(
+    source: Live<T>,
+    predicate: (value: T) => boolean,
+    ctx: Context,
+  ): Promise<T>;
+  export const SessionId: unique symbol;
+  export function checkValue(schema: typeof SessionId, value: unknown): unknown;
+  type SessionId = string & { readonly sessionBrand: unique symbol };
+  type PiRoamPrincipal = { kind: string };
+  type Context = Ctx<PiRoamPrincipal>;
+  type Ctx<P> = {
+    principal?: P;
     abortSignal?: AbortSignal;
+    get(
+      token: typeof import("@earendil-works/pi-roam/v1/server").SessionAccess,
+      params: { session: string; callerKey: string },
+    ): Promise<{
+      answer: Live<{ agentThing: string } | null | undefined>;
+      release(): void;
+    }>;
+    get(
+      token: typeof import("@earendil-works/pi-roam/v1/sessions").AgentKind.contract,
+      params: { workspace: string; thing: string },
+    ): Promise<{
+      conversations: Agents;
+      subagents: Agents;
+      release(): void;
+    }>;
     get(
       token: typeof SelectionList,
       params: { screen: string; selection: string; workspace: string },
     ): Promise<{
+      release(): void;
       list: {
         value: {
-          rows: readonly { row: string; attention: string; name: string }[];
+          rows: readonly {
+            row: string;
+            name: string;
+            attention: string;
+            summary: Record<string, unknown> | null;
+          }[];
           moreAfter: boolean;
         };
         watch(
@@ -38,9 +73,12 @@ declare module "@earendil-works/pi-roam/v1" {
   ): void;
 }
 declare module "@earendil-works/pi-roam/v1/sessions" {
+  export const AgentKind: { readonly contract: unique symbol };
   export const SessionWorkspace: unknown;
 }
 declare module "@earendil-works/pi-roam/v1/server" {
   import type { Host, Selection } from "@earendil-works/pi-roam/v1";
+  export const SessionAccess: unique symbol;
+  export function callerKey(principal: { kind: "server" }): string;
   export function serveSelections(host: Host, selections: Selection[]): void;
 }

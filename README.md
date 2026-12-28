@@ -2,7 +2,17 @@
 
 A little monochrome Macintosh for the Wokyis on your desk. Piintosh watches work on multiple Pi Roam servers. It is an independent web app, not a remote control. It never needs a model call to animate.
 
-![Piintosh Classic on the 1280 × 720 display](qa/e2e/snapshots/display.spec.ts/working--docker.png)
+![Piintosh showing three sessions on the 1280 × 720 display](qa/e2e/snapshots/display.spec.ts/compact--docker.png)
+
+## Automatic desk
+
+Open `/` on the display. No controls, cursor or scrolling are needed. The layout follows the work:
+
+- When connected machines are idle, a sleeping Macintosh shows the time. A lost feed or expired publishers show Offline instead.
+- One session fills the screen. Up to three busy helpers sit under their parent, four to eight in two rows, and nine or more become a count. An envelope briefly marks an observed return; a failed helper gets an alert. Disappearance alone means neither.
+- Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. A miniature Macintosh and `+N` count active helpers, not extra sessions.
+
+![A session with three active subagents](qa/e2e/snapshots/display.spec.ts/team--docker.png)
 
 ## Run locally
 
@@ -14,7 +24,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the Vite address (normally <http://localhost:5173>). The **Piintosh** menu includes development-only expressions; choose **Live feed** to resume. **Machines** pins a machine or cycles online machines every 12 seconds. **View** zooms or enters fullscreen. Click the face to say hello. While working, the Macintosh types on a tiny keyboard. Reduced motion keeps the same pose without animation.
+Open the Vite address (normally <http://localhost:5173>). For the previous interactive display, use `/?classic`. Its **Piintosh** menu includes development-only expressions; choose **Live feed** to resume. **Machines** pins a machine or cycles online machines every 12 seconds. **View** zooms or enters fullscreen. Click the face to say hello. While working, the Macintosh types on a tiny keyboard. Reduced motion keeps the same pose without animation.
 
 The local hub listens on `127.0.0.1:1984`. For a live demo without Pi Roam, run this in another terminal. Change the state to `idle` to finish, or leave it alone for 45 seconds to see offline mode.
 
@@ -28,7 +38,7 @@ curl -sS http://127.0.0.1:1984/mcp \
 
 Build with `pnpm build`. Follow the [plugin instructions](apps/pi-roam-plugin/README.md) on each Pi Roam server. Set `PIINTOSH_MACHINE` in the server's environment, not the agent shell. For a local-only test use `PIINTOSH_MCP_URL=http://127.0.0.1:1984/mcp`. A Pi running via Finder does not automatically inherit terminal environment variables.
 
-Other publishers can use the same MCP endpoint. [The contract](libs/activity-contracts/src/index.ts) lists all fields. By default the plugin sends only a machine label, aggregate state and count. Set `PIINTOSH_SESSION_NAMES=1` on a publisher to show the working or recently failed session name under the face. New failures show “Session failed” and “Check Pi Roam” for up to 60 seconds when no session is working. Historical failures do not keep the display in an error state. Long names stay on one line; hover to see the full reported label. Truncation is visual only: names (which may contain prompt text) and optional activity text are visible to every authorized tailnet client. Never put secrets in it.
+Other publishers can use the same MCP endpoint. [The contract](libs/activity-contracts/src/index.ts) lists all fields. Upgrade the hub before the publisher. Older publishers still appear as one group per machine. By default the plugin shares activity counts, temporary keys, time first observed working, broad phases and helper transitions, without names. Set `PIINTOSH_SESSION_NAMES=1` on a publisher to share working session and helper names and recently failed session names. New failures show “Session failed” and “Check Pi Roam” for up to 60 seconds when no session is working. Historical failures do not keep the display in an error state. Long names stay on one line; hover to see the full reported label. Truncation is visual only: names (which may contain prompt text) and optional activity text are visible to every authorized tailnet client. Keep secrets out of labels.
 
 ## Validate and deploy
 

@@ -4,6 +4,8 @@ import { reportSchema, type Machine } from "@piintosh/activity-contracts";
 import { Face, type Mood } from "./Face";
 import { Letters } from "./Letters";
 import "./style.css";
+import { delivery, type Delivery } from "./director";
+import { Desk } from "./Desk";
 
 const labels: Record<Mood, [string, string]> = {
   idle: ["Idle", "Ready when you are."],
@@ -27,12 +29,17 @@ function isMachine(value: unknown): value is Machine {
   );
 }
 
-let feed: { machines: Machine[]; offline: boolean } = { machines: [], offline: false };
+let feed: { machines: Machine[]; offline: boolean; notice?: Delivery | undefined } = {
+  machines: [],
+  offline: false,
+};
 function subscribe(notify: () => void) {
+  let expiry: ReturnType<typeof setTimeout> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let events: EventSource;
   function disconnect() {
-    feed = { ...feed, offline: true };
+    clearTimeout(expiry);
+    feed = { machines: [], offline: true };
     notify();
     events.close();
     retry = setTimeout(connect, 4000);
@@ -43,7 +50,15 @@ function subscribe(notify: () => void) {
       try {
         const data: unknown = JSON.parse(event.data);
         if (Array.isArray(data) && data.every(isMachine)) {
-          feed = { machines: data, offline: false };
+          const update = delivery(feed.machines, data);
+          if (update) {
+            clearTimeout(expiry);
+            expiry = setTimeout(() => {
+              feed = { ...feed, notice: undefined };
+              notify();
+            }, 3000);
+          }
+          feed = { machines: data, offline: false, notice: update ?? feed.notice };
           notify();
         } else {
           disconnect();
@@ -56,6 +71,7 @@ function subscribe(notify: () => void) {
   }
   connect();
   return () => {
+    clearTimeout(expiry);
     clearTimeout(retry);
     events.close();
   };
@@ -75,7 +91,15 @@ function Clock() {
 }
 
 function App() {
-  const { machines, offline } = useSyncExternalStore(subscribe, () => feed);
+  const data = useSyncExternalStore(subscribe, () => feed);
+  return new URLSearchParams(window.location.search).has("classic") ? (
+    <Classic {...data} />
+  ) : (
+    <Desk {...data} />
+  );
+}
+
+function Classic({ machines, offline }: typeof feed) {
   const [selected, select] = useState("");
   const [menu, toggle] = useState("");
   const [zoom, setZoom] = useState(false);

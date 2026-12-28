@@ -11,7 +11,8 @@ async function handleMcp(request: Request, hub: ActivityHub) {
   server.registerTool(
     "report_activity",
     {
-      description: "Report the current activity of one machine. Refresh every 15 seconds.",
+      description:
+        "Replace one machine’s activity. Optional sessions lists all working parents with active helper counts. Use ephemeral opaque keys, not Pi IDs. Refresh every 15 seconds.",
       inputSchema: reportSchema,
     },
     (report) => {

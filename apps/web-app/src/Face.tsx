@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Report } from "@piintosh/activity-contracts";
 
 export type Mood = Report["state"] | "offline" | "hello";
@@ -115,15 +116,16 @@ function Typing() {
 }
 
 export function Face({ mood }: { mood: Mood }) {
+  const shade = useId();
   return (
     <svg className="portrait" viewBox="0 0 128 80" shapeRendering="crispEdges" aria-hidden="true">
       <defs>
-        <pattern id="shade" width="2" height="2" patternUnits="userSpaceOnUse">
+        <pattern id={shade} width="2" height="2" patternUnits="userSpaceOnUse">
           <path d="M0 0h1v1H0zm1 1h1v1H1z" />
         </pattern>
       </defs>
       <path
-        fill="url(#shade)"
+        fill={`url(#${shade})`}
         d={
           mood === "working" ? "M25 71h72v2h4v2h-80v-2h4z" : "M25 71h73v2h20v2h-6v1H30v-1h-9v-2h4z"
         }
@@ -141,7 +143,7 @@ export function Face({ mood }: { mood: Mood }) {
           <path fill="white" d="M104 65h9v2h2v5h-12v-5h1z" />
           <path d="M105 66h7v2h-7zM38 66h51v8H36v-7z" />
           <path fill="white" d="M38 68h46v4H38z" />
-          <path fill="url(#shade)" d="M38 68h46v3H38z" />
+          <path fill={`url(#${shade})`} d="M38 68h46v3H38z" />
         </>
       )}
       <Accents mood={mood} />
@@ -149,7 +151,7 @@ export function Face({ mood }: { mood: Mood }) {
         {/* Case, bevel and stippled side panel */}
         <path d="M33 4h56v1h3v2h2v58h-2v2h-2v2H33v-2h-2V6h2z" />
         <path fill="white" d="M34 6h54v1h3v2h1v55h-2v2h-2v1H34v-1h-1V7h1z" />
-        <path fill="url(#shade)" d="M88 7h3v2h1v55h-2v2h-2zM34 65h54v2H34z" />
+        <path fill={`url(#${shade})`} d="M88 7h3v2h1v55h-2v2h-2zM34 65h54v2H34z" />
         <path d="M88 7h1v59h-1zM40 10h42v1h2v2h1v34h-1v2h-2v1H40v-1h-2v-2h-1V13h1v-2h2z" />
         <Expression mood={mood} />
         <path d="M38 55h6v6h-6zm23 1h21v2H61zm18 3h3v1h-3z" />

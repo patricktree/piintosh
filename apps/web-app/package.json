@@ -6,6 +6,7 @@
     "dev": "vite",
     "lint:css": "stylelint \"src/**/*.css\" --allow-empty-input",
     "turbo:build": "vite build",
+    "turbo:test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "@vitejs/plugin-react": "catalog:web-app",
     "stylelint": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:web-app"
+    "vite": "catalog:web-app",
+    "vitest": "catalog:"
   }
 }
