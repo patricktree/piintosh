@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import { reportSchema, type Machine } from "@piintosh/activity-contracts";
+import { sessionTitle, reportSchema, type Machine } from "@piintosh/activity-contracts";
 import { Face, type Mood } from "./Face";
 import { Letters } from "./Letters";
 import "./style.css";
@@ -261,7 +261,7 @@ function Classic({ machines, offline }: typeof feed) {
                 key={`${title}-${mood}-${wave}`}
                 mood={mood}
                 machine={machine?.machine}
-                phase={machine?.sessions?.find((s) => s.name === activity)?.phase}
+                phase={machine?.sessions?.find((s) => sessionTitle(s) === activity)?.phase}
               />
             </button>
             <h2 className={mood === "error" ? "failure" : undefined}>

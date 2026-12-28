@@ -1,4 +1,9 @@
-import { reportSchema, type Report, type WorkSession } from "@piintosh/activity-contracts";
+import {
+  sessionTitle,
+  reportSchema,
+  type Report,
+  type WorkSession,
+} from "@piintosh/activity-contracts";
 
 export function configuration(env: NodeJS.ProcessEnv) {
   const machine = env.PIINTOSH_MACHINE?.trim();
@@ -17,7 +22,7 @@ export function configuration(env: NodeJS.ProcessEnv) {
   return { machine, url };
 }
 
-type Rows = readonly { attention: string; name: string }[];
+type Rows = readonly { attention: string; name: string; project?: string }[];
 
 function displayName(name: string) {
   const clean = name.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim();
@@ -47,6 +52,19 @@ export type SessionRow = Rows[number] & {
   helpers?: readonly AgentRow[];
 };
 type SessionRows = readonly SessionRow[];
+
+type Location =
+  | { kind: "denied" }
+  | { kind: "ready"; path: readonly { kind: string; name: string; present: boolean }[] };
+
+// Locate returns the root-to-session workspace path, not a filesystem path.
+export function projectLabel(location: Location) {
+  if (location.kind !== "ready") {
+    return undefined;
+  }
+  const project = location.path.findLast((entry) => entry.kind === "pi.coding.project");
+  return project?.present ? displayName(project.name) || undefined : undefined;
+}
 
 // Only classify reported tool names. Bash and code mode do not expose the work inside.
 // First match wins across simultaneous calls, independent of their order.
@@ -112,7 +130,7 @@ export function sessionProjection() {
       active.clear();
       return undefined;
     }
-    return working.map(({ row, name, summary, main, helpers }) => {
+    return working.map(({ row, name, project, summary, main, helpers }) => {
       const current = active.get(row) ?? {
         key: allocate(),
         startedAt: now,
@@ -150,6 +168,7 @@ export function sessionProjection() {
       return {
         key: current.key,
         ...label(name),
+        ...(project ? { project } : {}),
         startedAt: current.startedAt,
         phase: summary?.run !== "busy" && subagents ? "delegating" : phase(main),
         subagents,
@@ -210,9 +229,14 @@ function answerWindow(factsOf?: FactsOf) {
         continue;
       }
       // Projection preserves the order of working rows, ignoring alerts.
-      const { key, name } = work[index++];
+      const session = work[index++];
       if (summary?.run === "busy" && summary.busy > 0 && summary.answeredAt !== undefined) {
-        busy.set(row, { key, name, main: summary.main, answeredAt: summary.answeredAt });
+        busy.set(row, {
+          key: session.key,
+          name: sessionTitle(session),
+          main: summary.main,
+          answeredAt: summary.answeredAt,
+        });
       }
     }
     if (!previous.size) {
@@ -283,7 +307,8 @@ export function summarize(machine: string, rows: Rows, nameIndex = 0): Report {
   const failure = rows.find((row) => row.attention === "failed");
   const waiting = rows.find((row) => row.attention === "needs-you");
   const current = active ? working[nameIndex % active] : (failure ?? waiting);
-  const activity = current && displayName(current.name);
+  const activity =
+    current && sessionTitle({ project: current.project, name: displayName(current.name) });
   const state = active ? "working" : failure ? "error" : waiting ? "waiting" : "idle";
   return { machine, state, active: Math.min(active, 10000), ...(activity ? { activity } : {}) };
 }
@@ -296,6 +321,7 @@ export async function publish(
     subscribe(changed: () => void): void;
     snapshot(): Promise<SessionRows>;
     factsOf?: FactsOf;
+    locate?: (id: string) => Promise<Location>;
     send(report: Report): Promise<void>;
   },
 ) {
@@ -338,6 +364,22 @@ export async function publish(
       }
       if ((previous?.active ?? 0) < 2) {
         nameIndex = 0;
+      }
+      // Never look up historical failures or fan out on aggregate-only snapshots.
+      const locate = source.locate;
+      if (locate && rows.length <= 100) {
+        await Promise.all(
+          rows.map(async (row, i) => {
+            try {
+              const project = projectLabel(await locate(row.row));
+              if (project) {
+                rows[i] = { ...row, project };
+              }
+            } catch {
+              // Moves, missing workspaces and denied access leave the session name intact.
+            }
+          }),
+        );
       }
       const report = summarize(machine, rows, nameIndex);
       const work = sessions(rows, now);

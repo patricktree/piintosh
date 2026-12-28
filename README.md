@@ -12,6 +12,8 @@ Open `/` on the display. No controls, cursor or scrolling are needed. The layout
 - One session fills the screen. Up to three busy helpers sit under their parent, four to eight in two rows, and nine or more become a count. An envelope briefly marks an observed return; a failed helper gets an alert. Disappearance alone means neither.
 - Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. A miniature Macintosh and `+N` count active helpers, not extra sessions.
 
+Sessions inside a Pi Roam project show the project first and the session in bold, for example **Piintosh / Avatar Improvements**. Outside a project, only the session name appears. Each part can shorten independently on a small screen.
+
 A machine label containing `MacBook` uses a laptop avatar, including for its helpers. Other machines keep the upright Macintosh. Thinking eyes follow three dots. For tool calls, the avatar grits its teeth and works up a sweat tightening a bolt on a little engine. Look for a document, pencil, magnifier, checklist or a stack of papers being packed away for other activities. A raised hand means the publisher reported a request for input. A brief bounce marks an observed final answer, not proof of success. Reduced motion keeps the props but stops the animations.
 
 ![A session with three active subagents](qa/e2e/snapshots/display.spec.ts/team--docker.png)
@@ -40,7 +42,7 @@ curl -sS http://127.0.0.1:1984/mcp \
 
 Build with `pnpm build`. Follow the [plugin instructions](apps/pi-roam-plugin/README.md) on each Pi Roam server. Set `PIINTOSH_MACHINE` in the server's environment, not the agent shell. For a local-only test use `PIINTOSH_MCP_URL=http://127.0.0.1:1984/mcp`. A Pi running via Finder does not automatically inherit terminal environment variables.
 
-Other publishers can use the same MCP endpoint. [The contract](libs/activity-contracts/src/index.ts) lists all fields. Upgrade the hub before the publisher. Older publishers still appear as one group per machine. The plugin always shares available working session and helper names, the session name for waiting or recent failure alerts, activity counts, temporary keys, time first observed working, broad phases and helper transitions. New failures show “Session failed” and “Check Pi Roam” for up to 60 seconds when no session is working. Historical failures do not keep the display in an error state. Long names stay on one line; hover to see the full reported label. Truncation is visual only: names (which may contain prompt text) and optional activity text are visible to every authorized tailnet client. Keep secrets out of labels.
+Other publishers can use the same MCP endpoint. [The contract](libs/activity-contracts/src/index.ts) lists all fields. Upgrade the hub before the publisher. Older publishers still appear as one group per machine. The plugin always shares available project, working session and helper names, the session name for waiting or recent failure alerts, activity counts, temporary keys, time first observed working, broad phases and helper transitions. New failures show “Session failed” and “Check Pi Roam” for up to 60 seconds when no session is working. Historical failures do not keep the display in an error state. Long names stay on one line; hover to see the full reported label. Reported names (which may contain prompt text) and optional activity text are visible to every authorized tailnet client. Keep secrets out of labels.
 
 ## Validate and deploy
 

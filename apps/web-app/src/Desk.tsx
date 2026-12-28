@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { Machine, WorkSession } from "@piintosh/activity-contracts";
 import { Face, isMacBook, usePose } from "./Face";
 import { Letters } from "./Letters";
@@ -16,16 +16,32 @@ const phaseNames = {
   searching: "Searching",
   delegating: "Delegating",
 };
-function name(row: Seat) {
-  return row.name || (row.total > 1 ? `${row.total} sessions` : "Session");
+function SessionHeading({ row, as: Tag }: { row: Seat; as: "h1" | "strong" }) {
+  const session = row.name || (row.total > 1 ? `${row.total} sessions` : "Session");
+  if (!row.project) {
+    return <Tag title={session}>{session}</Tag>;
+  }
+  const title = `${row.project} / ${session}`;
+  const style: CSSProperties & { "--chars": number } = { "--chars": Array.from(title).length };
+  return (
+    <Tag title={title} className="qualified" style={style}>
+      <span>{row.project}</span>
+      <span>{" / "}</span>
+      <span>{session}</span>
+    </Tag>
+  );
 }
 function quantity(n: number, label: string) {
   return `${n} ${label}${n === 1 ? "" : "s"}`;
 }
-function Banner({ text, page }: { text: string; page?: string }) {
+function Banner({ text, page }: { text: string | Seat; page?: string }) {
   return (
     <div className="banner">
-      <h1 title={text}>{text}</h1>
+      {typeof text === "string" ? (
+        <h1 title={text}>{text}</h1>
+      ) : (
+        <SessionHeading row={text} as="h1" />
+      )}
       {page && <span>{page}</span>}
     </div>
   );
@@ -66,7 +82,7 @@ function SessionCard({ row, now }: { row: Seat; now: number }) {
       </div>
       <div className="session-info">
         <div className="row-title">
-          <strong title={row.name}>{name(row)}</strong>
+          <SessionHeading row={row} as="strong" />
           <MiniCount machine={row.machine} count={row.subagents} />
         </div>
         <Metadata row={row} now={now} pose={pose} />
@@ -266,7 +282,7 @@ export function Desk({
         <Pages model={model} now={now} />
       ) : first.subagents ? (
         <>
-          <Banner text={name(first)} />
+          <Banner text={first} />
           <Family key={first.id} row={first} now={now} />
         </>
       ) : (

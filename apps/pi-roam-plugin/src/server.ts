@@ -10,6 +10,8 @@ import {
   PI_WORKSPACE,
   plugin,
   SelectionList,
+  Locate,
+  NOT_ASKED,
 } from "@earendil-works/pi-roam/v1";
 import {
   callerKey,
@@ -107,6 +109,17 @@ export default defineFacet((host) => {
           subscribe: (callback) => {
             notify = callback;
             watch.start(changed);
+          },
+          locate: async (session) => {
+            if (!isSessionId(session)) {
+              return { kind: "denied" };
+            }
+            const ref = await ctx.get(Locate, { ...NOT_ASKED, workspace: session });
+            try {
+              return ref.located.value;
+            } finally {
+              ref.release();
+            }
           },
           factsOf: async (ids) => {
             const things = await ctx.get(Things, {});
