@@ -1,0 +1,68 @@
+import { expect, it } from "vitest";
+import type { Machine } from "@piintosh/activity-contracts";
+import { delivery, desk, elapsed } from "./director";
+
+const row = { key: "1", subagents: 2 };
+const machine: Machine = {
+  machine: "Mini",
+  online: true,
+  lastSeen: 1,
+  state: "working",
+  sessions: [row],
+};
+
+it("separates publishers with matching ephemeral keys and groups old reports", () => {
+  const model = desk(
+    [
+      machine,
+      { ...machine, machine: "Book" },
+      { ...machine, machine: "Old", sessions: undefined, active: 5 },
+      { ...machine, machine: "Stale", online: false },
+    ],
+    false,
+  );
+  expect(model.sessions).toBe(7);
+  expect(model.helpers).toBe(4);
+  expect(new Set(model.rows.map((r) => r.id)).size).toBe(3);
+});
+it("distinguishes no data, sleep, errors and a disconnected feed", () => {
+  expect(desk([], false).mood).toBe("hello");
+  expect(desk([{ ...machine, online: false }], false).mood).toBe("offline");
+  expect(desk([machine], true)).toMatchObject({ mood: "offline", rows: [] });
+  expect(desk([{ ...machine, state: "idle", sessions: [] }], false).mood).toBe("sleeping");
+  expect(
+    desk(
+      [
+        { ...machine, state: "waiting", sessions: [] },
+        { ...machine, state: "error", sessions: [] },
+      ],
+      false,
+    ).mood,
+  ).toBe("error");
+});
+it("keeps pages compact without splitting a team", () => {
+  for (let n = 5; n <= 100; n++) {
+    const sessions = Array.from({ length: n }, (_, i) => ({ ...row, key: String(i) }));
+    const { pages, pageRows } = desk([{ ...machine, sessions }], false);
+    const groups = Array.from({ length: pages }, (_, i) => pageRows(i));
+    expect(groups.every((group) => group.length >= 2 && group.length <= 4)).toBe(true);
+    expect(groups.flat().map((r) => r.key)).toEqual(sessions.map((r) => r.key));
+  }
+});
+it("never replays returns from first snapshots, offline reports or heartbeats", () => {
+  const update: Machine = {
+    ...machine,
+    lastSeen: 2,
+    sessions: [{ ...row, returned: [{ key: "2", outcome: "failed" }] }],
+  };
+  expect(delivery([], [update])).toBeUndefined();
+  expect(delivery([machine], [update])?.failed).toBe(true);
+  expect(delivery([update], [{ ...update, lastSeen: 3 }])).toBeUndefined();
+  expect(delivery([machine], [{ ...update, online: false }])).toBeUndefined();
+  expect(delivery([machine], [{ ...machine, sessions: [] }])).toBeUndefined();
+});
+it("does not make up elapsed time for aggregate reports", () => {
+  expect(elapsed(undefined, 0)).toBe("");
+  expect(elapsed(100, 0)).toBe("<1m");
+  expect(elapsed(0, 3660000)).toBe("1h 1m");
+});

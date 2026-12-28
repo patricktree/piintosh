@@ -20,7 +20,7 @@ test("a real MCP publisher changes the Wokyis screen without a reload", async ({
     const base = `http://127.0.0.1:${port}`;
     await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", base)));
     await page.clock.setFixedTime(new Date("2026-01-01T10:42:00Z"));
-    await page.goto(base);
+    await page.goto(`${base}/?classic`);
     await expect(page.locator("body")).toBeVisible();
     const result = await client.callTool({
       name: "report_activity",
@@ -84,6 +84,126 @@ test("a real MCP publisher changes the Wokyis screen without a reload", async ({
     await page.getByRole("button", { name: "Machines", exact: true }).click();
     await page.getByRole("button", { name: /Mini · waiting/ }).click();
     await expect(page.locator("h1")).toHaveText("Mini");
+  } finally {
+    hub.kill();
+    await client.close();
+  }
+});
+
+test("Desk groups live helpers under their parent and directs the display without input", async ({
+  page,
+}) => {
+  const hub = spawn(process.execPath, ["dist/index.mjs"], {
+    cwd: "../../apps/hub",
+    env: { ...process.env, PORT: "0" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const client = new Client({ name: "team-test", version: "1" });
+  try {
+    const [line] = await once(hub.stdout, "data", { signal: AbortSignal.timeout(8000) });
+    const port = /port (\d+)/u.exec(String(line))?.[1];
+    if (!port) {
+      throw new Error("Missing port");
+    }
+    const base = `http://127.0.0.1:${port}`;
+    await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", base)));
+    const now = Date.parse("2026-01-01T10:42:00Z");
+    await page.clock.install({ time: now });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const send = async (sessions: Record<string, unknown>[], machine = "MacBook") => {
+      const report = {
+        machine,
+        state: sessions.length ? "working" : "idle",
+        active: sessions.length,
+        sessions,
+      };
+      const response = await client.callTool({ name: "report_activity", arguments: report });
+      expect(response.isError).not.toBe(true);
+    };
+    const snapshot = async (label: string) => {
+      await expect(page).toHaveScreenshot(`${label}.png`, {
+        animations: "disabled",
+        maxDiffPixelRatio: 0.001,
+      });
+    };
+    const parent = {
+      name: "Cover images",
+      phase: "editing",
+      startedAt: now - 720000,
+      key: "s1",
+      subagents: 0,
+    };
+    const team = {
+      ...parent,
+      subagents: 3,
+      phase: "delegating",
+      helpers: ["Schema", "UI", "Tests"].map((name, i) => ({ name, key: String(i) })),
+    };
+    await send([]);
+    await page.goto(base);
+    await expect(page.locator(".rest time")).toBeVisible();
+    await expect(page.locator("button")).toHaveCount(0);
+    await send([parent]);
+    await expect(page.locator(".solo strong")).toHaveText("Cover images");
+    await snapshot("focus");
+    await send([team]);
+    await expect(page.locator(".helper strong")).toHaveText(["Schema", "UI", "Tests"]);
+    await snapshot("team");
+    await send([{ ...parent, subagents: 1, name: "A".repeat(100) }]);
+    await expect(page.locator(".helper")).toHaveCount(1);
+    await expect(page.locator(".banner h1")).toHaveCSS("text-overflow", "ellipsis");
+    await send([{ ...parent, subagents: 8 }]);
+    await expect(page.locator(".tier")).toHaveCount(2);
+    await expect(page.locator(".helper")).toHaveCount(8);
+    await expect(page.locator(".helper").last()).toBeInViewport({ ratio: 1 });
+    await send([{ ...parent, subagents: 9 }]);
+    await expect(page.locator(".many")).toContainText("+9");
+    await send([team]);
+    await expect(page.locator(".helper")).toHaveCount(3);
+    await send([{ ...parent, returned: [{ key: "0", name: "Schema", outcome: "idle" }] }]);
+    await expect(page.getByRole("status")).toContainText("Schema returned");
+    await page.clock.fastForward(3100);
+    await expect(page.getByRole("status")).toHaveCount(0);
+    await send([{ ...parent, returned: [{ key: "1", name: "UI", outcome: "failed" }] }]);
+    await expect(page.getByRole("status")).toContainText("UI failed");
+    await page.clock.fastForward(3100);
+    await send([team]);
+    const other = { ...parent, name: "Fix CI", startedAt: now - 360000 };
+    await send([other], "Mac mini");
+    await expect(page.locator(".pair .session-card")).toHaveCount(2);
+    await expect(page.locator(".pair .helper-count")).toHaveText("+3");
+    const audio = {
+      ...parent,
+      key: "s2",
+      name: "Audio export",
+      phase: "reading",
+      startedAt: now - 120000,
+      subagents: 2,
+    };
+    await send([{ ...team, phase: "testing" }, audio]);
+    await expect(page.locator(".banner")).toHaveText("3 sessions / 5 subagents");
+    await expect(page.locator(".compact .helper-count")).toHaveText(["+3", "+2"]);
+    await snapshot("compact");
+    const extra = [3, 4, 5].map((i) => ({ ...parent, key: `s${i}`, name: `Job ${i}` }));
+    await send([team, audio, ...extra.slice(0, 1)]);
+    await expect(page.locator(".compact .session-card")).toHaveCount(4);
+    await send([team, audio, ...extra]);
+    await expect(page.locator(".banner span")).toHaveText("1/2");
+    await page.clock.fastForward(10001);
+    await expect(page.locator(".banner span")).toHaveText("2/2");
+    await expect(page.getByText("Fix CI")).toBeVisible();
+    await send([]);
+    await send([], "Mac mini");
+    await expect(page.locator(".rest time")).toBeVisible();
+    for (const [state, title] of [
+      ["waiting", "Needs you"],
+      ["error", "Session failed"],
+    ] as const) {
+      await client.callTool({ name: "report_activity", arguments: { machine: "Mac mini", state } });
+      await expect(page.locator(".banner")).toHaveText(title);
+    }
+    hub.kill();
+    await expect(page.locator(".banner")).toHaveText("Offline");
   } finally {
     hub.kill();
     await client.close();

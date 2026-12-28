@@ -45,6 +45,23 @@ it("accepts a real stateless MCP client and pushes validated reports as default 
         first,
         { ...other, online: true, lastSeen: expect.any(Number) },
       ]);
+      const row = {
+        key: "1",
+        name: "Build",
+        subagents: 1,
+        helpers: [{ key: "2", phase: "reading" }],
+      };
+      const detailed = { ...report, sessions: [row] };
+      expect((await call({ ...detailed, active: 2 })).isError).toBe(true);
+      expect((await call({ ...detailed, active: 2, sessions: [row, row] })).isError).toBe(true);
+      expect((await call({ ...report, sessions: [{ ...row, subagents: 0 }] })).isError).toBe(true);
+      expect((await call({ ...report, sessions: [{ ...row, detail: "private" }] })).isError).toBe(
+        true,
+      );
+      expect((await call(detailed)).isError).not.toBe(true);
+      expect(await next()).toMatchObject([detailed, other]);
+      await call({ machine: "desk", state: "idle" });
+      expect((await next())[0]).not.toHaveProperty("sessions");
     } finally {
       await reader.cancel();
     }

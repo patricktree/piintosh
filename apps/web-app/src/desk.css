@@ -1,0 +1,363 @@
+/* One full-screen window. All sizing scales with the physical display. */
+.desk {
+  display: grid;
+  grid-template: 14% minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100dvh;
+  font:
+    bold min(6vw, 11vh)/1.08 "Courier New",
+    monospace;
+  text-align: center;
+  letter-spacing: -0.04em;
+  cursor: none;
+  border: 0.65vmin solid;
+}
+.desk strong,
+.metadata span,
+.rest span,
+.banner h1 {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.banner {
+  display: flex;
+  gap: 1.6vw;
+  align-items: center;
+  padding: 0 2vw;
+  font-size: min(4.5vw, 7.8vh);
+  border-bottom: 0.65vmin solid;
+}
+.banner h1 {
+  max-width: 85%;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+}
+.banner::before,
+.banner::after {
+  flex: 1;
+  height: 7vmin;
+  content: "";
+  background: repeating-linear-gradient(black 0 0.76vmin, transparent 0.76vmin 1.55vmin);
+}
+.banner span {
+  font-size: 0.76em;
+}
+.rest,
+.solo,
+.pair,
+.compact,
+.family {
+  min-width: 0;
+  min-height: 0;
+}
+.session-card,
+.session-info,
+.rest,
+.family,
+.helper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+.session-info {
+  gap: 2vh;
+  width: 100%;
+}
+.session-mac {
+  width: 100%;
+  height: 50vh;
+}
+.row-title,
+.metadata,
+.helper-count,
+.many {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.row-title,
+.metadata {
+  gap: 1.6vw;
+  width: 100%;
+}
+.metadata {
+  font-size: min(3.8vw, 5.8vh);
+  font-weight: normal;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.metadata span + span::before {
+  margin-right: 1.6vw;
+  content: "/";
+}
+.metadata time,
+.rest time {
+  margin: 0;
+}
+.metadata time:not(:empty) {
+  font-weight: bold;
+}
+.helper-count {
+  gap: 0.4vw;
+  white-space: nowrap;
+}
+.helper-count img {
+  height: 0.92em;
+}
+.solo .session-card {
+  gap: 3vh;
+  height: 100%;
+  padding: 1vh 4vw;
+  font-size: min(7vw, 12vh);
+}
+.solo .metadata span:first-child,
+.solo .metadata span + span::before {
+  display: none;
+}
+.rest {
+  gap: 3vh;
+  padding: 0 4vw;
+}
+.rest-mac {
+  width: 100%;
+  height: 45vh;
+}
+.rest time {
+  --size: min(10vw, 12vh);
+}
+.rest span {
+  font-size: min(5vw, 6vh);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4vh 0;
+}
+.pair .session-card {
+  gap: 4vh;
+  padding: 0 2vw;
+  font-size: min(5vw, 8vh);
+}
+.pair .session-card + .session-card {
+  border-left: 0.45vmin solid;
+}
+.pair .session-mac {
+  height: min(38vh, 32vw);
+}
+.pair .session-info {
+  position: relative;
+}
+.pair .helper-count {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + min(42vh, 36vw));
+  font-size: 0.8em;
+}
+.pair .metadata {
+  flex-wrap: wrap;
+  gap: 1vh 1vw;
+  font-size: min(2.85vw, 4.6vh);
+}
+.pair .metadata span {
+  max-width: 48%;
+}
+.pair .metadata time {
+  width: 100%;
+}
+.compact {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  padding: 0 2vw;
+}
+.compact .session-card {
+  flex-direction: row;
+  gap: 2.5vw;
+}
+.compact .session-card + .session-card {
+  border-top: 0.4vmin solid;
+}
+.compact .session-mac {
+  flex: none;
+  width: 20%;
+  height: 82%;
+}
+.compact .session-info {
+  flex: 1;
+  gap: 1.3vh;
+  align-items: stretch;
+  padding-right: 2vw;
+}
+.compact .row-title,
+.compact .metadata {
+  justify-content: flex-start;
+}
+.compact .helper-count,
+.compact time {
+  margin-left: auto;
+}
+.compact .helper-count {
+  font-size: 0.84em;
+}
+.compact .metadata span {
+  max-width: 42%;
+}
+.compact.rows-4 {
+  font-size: min(5.5vw, 8.5vh);
+}
+.compact.rows-4 .metadata {
+  font-size: min(3.6vw, 5vh);
+}
+.family {
+  justify-content: space-evenly;
+}
+.parent {
+  width: 100%;
+  height: 34vh;
+}
+.supervising .blink {
+  translate: 0 3px;
+}
+.family .metadata {
+  padding: 0 4vw;
+}
+.tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.tier {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.tier::before {
+  position: absolute;
+  width: 0.4vmin;
+  height: 3vh;
+  content: "";
+  background: black;
+}
+.helper {
+  position: relative;
+  gap: 1vh;
+  width: 30%;
+  padding: 6vh 1vw 0;
+  font-size: min(4vw, 6vh);
+}
+.helper::before {
+  position: absolute;
+  top: 3vh;
+  left: 0;
+  width: 100%;
+  content: "";
+  border-top: 0.4vmin solid;
+}
+.helper:first-child::before {
+  left: 50%;
+  width: 50%;
+}
+.helper:last-child::before {
+  width: 50%;
+}
+.helper:only-child::before {
+  display: none;
+}
+.helper::after {
+  position: absolute;
+  top: 3vh;
+  width: 0.4vmin;
+  height: 3vh;
+  content: "";
+  background: black;
+}
+.mini {
+  width: 100%;
+  height: 21vh;
+}
+.two-tiers .parent {
+  height: 24vh;
+}
+.two-tiers .metadata {
+  font-size: min(3vw, 4vh);
+}
+.two-tiers .helper {
+  gap: 0.5vh;
+  width: 24%;
+  font-size: min(3.6vw, 4.5vh);
+}
+.two-tiers .tier + .tier .helper {
+  padding-top: 2vh;
+}
+.two-tiers .tier + .tier::before,
+.two-tiers .tier + .tier .helper::before,
+.two-tiers .tier + .tier .helper::after {
+  display: none;
+}
+.two-tiers .mini {
+  height: 15vh;
+}
+.many {
+  gap: 2vw;
+  font-size: min(7vw, 10vh);
+}
+.many img {
+  height: 1.35em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session-card:nth-child(even) .tap,
+  .helper:nth-child(even) .tap {
+    animation-duration: 0.61s;
+  }
+  .helper:nth-child(3n) .tap {
+    animation-duration: 0.39s;
+  }
+  .helper:nth-child(odd) .focus {
+    animation-duration: 1.8s;
+  }
+  .helper:nth-child(even) .focus {
+    animation-direction: reverse;
+  }
+}
+.delivery {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: 2vw;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 14dvh;
+  font-size: min(5vw, 7.4vh);
+  background: white;
+  border: 0.65vmin solid;
+}
+.delivery svg {
+  flex: none;
+  width: 12vmin;
+  height: 9vmin;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .delivery svg:last-child {
+    animation: deliver 0.9s steps(9);
+  }
+}
+
+@keyframes deliver {
+  from {
+    transform: translate(0, 40vh);
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}

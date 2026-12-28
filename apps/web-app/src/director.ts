@@ -1,0 +1,90 @@
+import type { Machine, WorkSession } from "@piintosh/activity-contracts";
+
+export type Seat = WorkSession & { machine: string; id: string; total: number };
+
+// A legacy publisher may know the count, but not the individual session names.
+// Keep it as one group rather than inventing rows or counting helpers as sessions.
+function seats(machine: Machine): Seat[] {
+  if (!machine.online || machine.state !== "working") {
+    return [];
+  }
+  if (machine.sessions?.length) {
+    return machine.sessions.map((row) => ({
+      ...row,
+      machine: machine.machine,
+      id: JSON.stringify([machine.machine, row.key]),
+      total: 1,
+    }));
+  }
+  return [
+    {
+      machine: machine.machine,
+      key: "legacy",
+      id: JSON.stringify([machine.machine]),
+      name: machine.activity,
+      subagents: 0,
+      total: machine.active || 1,
+    },
+  ];
+}
+
+export function desk(machines: Machine[], disconnected: boolean) {
+  const live = disconnected ? [] : machines.filter((m) => m.online);
+  const rows = live.flatMap(seats);
+  const sessions = rows.reduce((n, row) => n + row.total, 0);
+  const helpers = rows.reduce((n, row) => n + row.subagents, 0);
+  const alert = live.find((m) => m.state === "error") ?? live.find((m) => m.state === "waiting");
+  // Balance the last page: e.g. 5 becomes 3+2, not 4+1.
+  const pages = Math.max(1, Math.ceil(rows.length / 4));
+  const pageRows = (page: number) =>
+    rows.slice(
+      Math.ceil((page * rows.length) / pages),
+      Math.ceil(((page + 1) * rows.length) / pages),
+    );
+  const mood: Machine["state"] | "hello" | "offline" =
+    alert?.state ??
+    (live.length ? "sleeping" : disconnected || machines.length ? "offline" : "hello");
+  return { rows, sessions, helpers, alert, pages, pageRows, mood };
+}
+
+export function elapsed(start: number | undefined, now: number) {
+  if (start === undefined) {
+    return "";
+  }
+  const minutes = Math.floor((now - start) / 60_000);
+  if (minutes < 1) {
+    return "<1m";
+  }
+  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+export type Delivery = { parent: string; id: string; text: string; failed: boolean };
+// Only animate an observed transition, never replay a stale snapshot on reconnect.
+export function delivery(before: Machine[], after: Machine[]): Delivery | undefined {
+  const messages: Delivery[] = [];
+  for (const machine of after) {
+    const prior = before.find((m) => m.machine === machine.machine && m.online);
+    if (!machine.online || !prior || machine.lastSeen < prior.lastSeen) {
+      continue;
+    }
+    for (const session of machine.sessions ?? []) {
+      const previous = prior.sessions?.find((s) => s.key === session.key);
+      if (!previous) {
+        continue;
+      }
+      for (const helper of session.returned ?? []) {
+        if (previous.returned?.some((h) => h.key === helper.key)) {
+          continue;
+        }
+        const failed = helper.outcome === "failed";
+        messages.push({
+          parent: JSON.stringify([machine.machine, session.key]),
+          id: JSON.stringify([machine.machine, session.key, helper.key, machine.lastSeen]),
+          text: `${helper.name ?? "Helper"} ${failed ? "failed" : "returned"}`,
+          failed,
+        });
+      }
+    }
+  }
+  return messages.find((msg) => msg.failed) ?? messages[0];
+}
