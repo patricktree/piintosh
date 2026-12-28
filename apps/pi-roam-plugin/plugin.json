@@ -3,6 +3,6 @@
   "name": "piintosh.activity",
   "version": "0.1.0",
   "title": "Piintosh Activity",
-  "description": "Publish Pi Roam session and subagent activity to Piintosh.",
+  "description": "Publish Pi Roam session and subagent activity, including names, to Piintosh.",
   "requires": ["pi.sessions"]
 }

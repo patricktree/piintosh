@@ -19,6 +19,16 @@ declare module "@earendil-works/pi-roam/v1" {
     principal?: P;
     abortSignal?: AbortSignal;
     get(
+      token: typeof import("@earendil-works/pi-roam/v1/server").Things,
+      params: Record<string, never>,
+    ): Promise<{
+      factsOf(
+        params: { rows: SessionId[] },
+        ctx: Context,
+      ): Promise<readonly { row: string; attention: string; summary: unknown }[]>;
+      release(): void;
+    }>;
+    get(
       token: typeof import("@earendil-works/pi-roam/v1/server").SessionAccess,
       params: { session: string; callerKey: string },
     ): Promise<{
@@ -79,6 +89,7 @@ declare module "@earendil-works/pi-roam/v1/sessions" {
 declare module "@earendil-works/pi-roam/v1/server" {
   import type { Host, Selection } from "@earendil-works/pi-roam/v1";
   export const SessionAccess: unique symbol;
+  export const Things: unique symbol;
   export function callerKey(principal: { kind: "server" }): string;
   export function serveSelections(host: Host, selections: Selection[]): void;
 }

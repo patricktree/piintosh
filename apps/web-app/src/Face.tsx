@@ -1,9 +1,11 @@
-import { useId } from "react";
-import type { Report } from "@piintosh/activity-contracts";
+import { useEffect, useId, useRef, useState } from "react";
+import { Props, type Pose } from "./Props";
+import "./poses.css";
+import type { Report, WorkSession } from "@piintosh/activity-contracts";
 
 export type Mood = Report["state"] | "offline" | "hello";
 
-function Expression({ mood }: { mood: Mood }) {
+function Expression({ mood, typing }: { mood: Mood; typing: boolean }) {
   if (mood === "working") {
     return (
       <g fill="white">
@@ -11,7 +13,7 @@ function Expression({ mood }: { mood: Mood }) {
           <path d="M49 21h5v9h-5zm19 0h5v9h-5z" />
         </g>
         <path d="M53 33h3v2h3v1h4v-1h3v-2h3v3h-3v2h-3v1h-4v-1h-3v-2h-3z" />
-        <path className="scan" d="M48 43h7v2h-7zm9 0h7v2h-7zm9 0h7v2h-7z" />
+        {typing && <path className="scan" d="M48 43h7v2h-7zm9 0h7v2h-7zm9 0h7v2h-7z" />}
       </g>
     );
   }
@@ -85,79 +87,184 @@ function Accents({ mood }: { mood: Mood }) {
   );
 }
 
-function Typing() {
+function Typing({ book }: { book: boolean }) {
   return (
     <>
-      {/* Keyboard and space bar */}
-      <path d="M30 65h62v3h2v4h2v6H26v-6h2v-4h2z" />
-      <path fill="white" d="M32 67h58v3h2v4h2v1H28v-1h2v-4h2z" />
-      <path d="M33 68h56v2H33zm-2 4h60v2H31z" />
-      <path
-        fill="white"
-        d="M39 68h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zM38 72h2v2h-2zm8 0h2v2h-2zm28 0h2v2h-2zm8 0h2v2h-2z"
-      />
-      {[false, true].map((right) => (
-        <g key={String(right)} transform={right ? "translate(122 0) scale(-1 1)" : undefined}>
-          <g className={right ? "tap delayed" : "tap"}>
-            <path d="M26 56h6v-2h9v2h5v3h4v3h2v6h-3v2h-5v-2h-4v2h-6v-2h-5v-3h-3z" />
+      {!book && (
+        <>
+          <path d="M30 65h62v3h2v4h2v6H26v-6h2v-4h2z" />
+          <path fill="white" d="M32 67h58v3h2v4h2v1H28v-1h2v-4h2z" />
+          <path d="M33 68h56v2H33zm-2 4h60v2H31z" />
+          <path
+            fill="white"
+            d="M39 68h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zM38 72h2v2h-2zm8 0h2v2h-2zm28 0h2v2h-2zm8 0h2v2h-2z"
+          />
+        </>
+      )}
+      <g transform={book ? "translate(0 -5)" : undefined}>
+        {[false, true].map((right) => (
+          <g key={String(right)} transform={right ? "translate(122 0) scale(-1 1)" : undefined}>
+            <g className={right ? "tap delayed" : "tap"}>
+              <path d="M26 56h6v-2h9v2h5v3h4v3h2v6h-3v2h-5v-2h-4v2h-6v-2h-5v-3h-3z" />
+              <path
+                fill="white"
+                d="M28 58h6v-2h6v2h5v3h3v2h2v3h-2v2h-2v-4h-3v2h-3v-4h-2v6h-3v-4h-4v-2h-3z"
+              />
+            </g>
             <path
-              fill="white"
-              d="M28 58h6v-2h6v2h5v3h3v2h2v3h-2v2h-2v-4h-3v2h-3v-4h-2v6h-3v-4h-4v-2h-3z"
+              className={right ? "clack delayed" : "clack"}
+              d="M13 57h4v2h4v3h-4v-2h-4zm1 10h8v3h-8zm6-18h3v3h2v3h-3v-3h-2z"
             />
           </g>
-          <path
-            className={right ? "clack delayed" : "clack"}
-            d="M13 57h4v2h4v3h-4v-2h-4zm1 10h8v3h-8zm6-18h3v3h2v3h-3v-3h-2z"
-          />
-        </g>
-      ))}
+        ))}
+      </g>
     </>
   );
 }
 
-export function Face({ mood }: { mood: Mood }) {
-  const shade = useId();
+function Laptop({ shade }: { shade: string }) {
   return (
-    <svg className="portrait" viewBox="0 0 128 80" shapeRendering="crispEdges" aria-hidden="true">
+    <>
+      {/* Lid, inset display and camera notch */}
+      <path d="M21 7h80v2h3v47H18V9h3z" />
+      <path fill="white" d="M21 10h80v43H21z" />
+      <path d="M23 12h76v39H23z" />
+      <path fill="white" d="M54 11h14v4H54z" />
+      <path d="M60 12h2v2h-2z" />
+      {/* Hinge, tapered base, keys, trackpad and front lip */}
+      <path d="M18 54h86l12 15v5h-3v2H9v-2H6v-5z" />
+      <path fill="white" d="M20 56h82l10 13H10z" />
+      <path d="M23 57h76v2H23zm-2 3h80v2H21zm-2 3h84v2H19zM48 66h26v2H48z" />
+      {Array.from({ length: 10 }, (_, i) => (
+        <path
+          key={i}
+          fill="white"
+          transform={`translate(${26 + 8 * i} 57)`}
+          d="M0 0h2v2H0zm2 3h2v2H2zM0 6h2v2H0z"
+        />
+      ))}
+      <path fill="white" d="M9 71h39v1h26v-1h39v2H9z" />
+      <path fill={`url(#${shade})`} d="M12 76h98v2H12z" />
+    </>
+  );
+}
+
+// Coalesce fast tool changes without delaying the first frame or a new mood.
+export function usePose(phase: WorkSession["phase"] = "working") {
+  const [shown, setShown] = useState(phase);
+  const since = useRef<number | null>(null);
+  useEffect(() => {
+    since.current ??= performance.now();
+    if (shown === phase) {
+      return undefined;
+    }
+    const timer = setTimeout(
+      () => {
+        since.current = performance.now();
+        setShown(phase);
+      },
+      Math.max(0, 850 - (performance.now() - since.current)),
+    );
+    return () => clearTimeout(timer);
+  }, [shown, phase]);
+  return shown;
+}
+export function isMacBook(machine?: string) {
+  return /mac[ -]?book/i.test(machine ?? "");
+}
+export function Face({
+  mood,
+  machine,
+  phase,
+  returned = false,
+}: {
+  mood: Mood;
+  machine?: string | undefined;
+  phase?: WorkSession["phase"];
+  returned?: boolean;
+}) {
+  const shade = useId();
+  const book = isMacBook(machine);
+  const pose: Pose | undefined = returned
+    ? "returned"
+    : mood === "working"
+      ? (phase ?? "working")
+      : mood === "waiting"
+        ? "waiting"
+        : undefined;
+  const typing = pose === "working";
+  return (
+    <svg
+      className="portrait"
+      data-device={book ? "macbook" : "macintosh"}
+      data-pose={pose ?? mood}
+      viewBox="0 0 128 80"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
       <defs>
         <pattern id={shade} width="2" height="2" patternUnits="userSpaceOnUse">
           <path d="M0 0h1v1H0zm1 1h1v1H1z" />
         </pattern>
       </defs>
-      <path
-        fill={`url(#${shade})`}
-        d={
-          mood === "working" ? "M25 71h72v2h4v2h-80v-2h4z" : "M25 71h73v2h20v2h-6v1H30v-1h-9v-2h4z"
-        }
-      />
-      {mood !== "working" && (
+      {!book && (
         <>
-          {/* Coiled mouse lead */}
           <path
-            fill="none"
-            stroke="black"
-            strokeWidth="1.5"
-            d="M89 62h9c11 0 4-14 14-14s8 13 0 13h-3v5"
+            fill={`url(#${shade})`}
+            d={
+              mood === "working"
+                ? "M25 71h72v2h4v2h-80v-2h4z"
+                : "M25 71h73v2h20v2h-6v1H30v-1h-9v-2h4z"
+            }
           />
-          <path d="M103 64h12v2h2v8h-16v-8h2z" />
-          <path fill="white" d="M104 65h9v2h2v5h-12v-5h1z" />
-          <path d="M105 66h7v2h-7zM38 66h51v8H36v-7z" />
-          <path fill="white" d="M38 68h46v4H38z" />
-          <path fill={`url(#${shade})`} d="M38 68h46v3H38z" />
+          {mood !== "working" && (
+            <>
+              {/* Coiled mouse lead */}
+              <path
+                fill="none"
+                stroke="black"
+                strokeWidth="1.5"
+                d="M89 62h9c11 0 4-14 14-14s8 13 0 13h-3v5"
+              />
+              <path d="M103 64h12v2h2v8h-16v-8h2z" />
+              <path fill="white" d="M104 65h9v2h2v5h-12v-5h1z" />
+              <path d="M105 66h7v2h-7zM38 66h51v8H36v-7z" />
+              <path fill="white" d="M38 68h46v4H38z" />
+              <path fill={`url(#${shade})`} d="M38 68h46v3H38z" />
+            </>
+          )}
         </>
       )}
-      <Accents mood={mood} />
+      {(!pose || typing || pose === "waiting" || returned) && (
+        <g transform={book ? "translate(9 -1)" : undefined}>
+          {book && typing ? (
+            <g className="shake">
+              <path d="M-6 12h4l8 13H3zm-2 11 2-2 10 10-2 2zm112-10h5l-6 13h-3zm11 8 3 3-12 8-2-2z" />
+            </g>
+          ) : (
+            <Accents mood={mood} />
+          )}
+        </g>
+      )}
       <g className="bounce">
-        {/* Case, bevel and stippled side panel */}
-        <path d="M33 4h56v1h3v2h2v58h-2v2h-2v2H33v-2h-2V6h2z" />
-        <path fill="white" d="M34 6h54v1h3v2h1v55h-2v2h-2v1H34v-1h-1V7h1z" />
-        <path fill={`url(#${shade})`} d="M88 7h3v2h1v55h-2v2h-2zM34 65h54v2H34z" />
-        <path d="M88 7h1v59h-1zM40 10h42v1h2v2h1v34h-1v2h-2v1H40v-1h-2v-2h-1V13h1v-2h2z" />
-        <Expression mood={mood} />
-        <path d="M38 55h6v6h-6zm23 1h21v2H61zm18 3h3v1h-3z" />
-        <path fill="white" d="M39 56h4v1h-1v3h-1v-3h-1v3h-1z" />
+        {book ? (
+          <Laptop shade={shade} />
+        ) : (
+          <>
+            {/* Case, bevel and stippled side panel */}
+            <path d="M33 4h56v1h3v2h2v58h-2v2h-2v2H33v-2h-2V6h2z" />
+            <path fill="white" d="M34 6h54v1h3v2h1v55h-2v2h-2v1H34v-1h-1V7h1z" />
+            <path fill={`url(#${shade})`} d="M88 7h3v2h1v55h-2v2h-2zM34 65h54v2H34z" />
+            <path d="M88 7h1v59h-1zM40 10h42v1h2v2h1v34h-1v2h-2v1H40v-1h-2v-2h-1V13h1v-2h2z" />
+
+            <path d="M38 55h6v6h-6zm23 1h21v2H61zm18 3h3v1h-3z" />
+            <path fill="white" d="M39 56h4v1h-1v3h-1v-3h-1v3h-1z" />
+          </>
+        )}
+        <Expression mood={mood} typing={typing} />
       </g>
-      {mood === "working" && <Typing />}
+      {typing && <Typing book={book} />}
+      {pose && <Props pose={pose} />}
     </svg>
   );
 }

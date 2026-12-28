@@ -137,7 +137,11 @@ test("Desk groups live helpers under their parent and directs the display withou
       ...parent,
       subagents: 3,
       phase: "delegating",
-      helpers: ["Schema", "UI", "Tests"].map((name, i) => ({ name, key: String(i) })),
+      helpers: ["Schema", "UI", "Tests"].map((name, i) => ({
+        name,
+        key: String(i),
+        phase: ["thinking", "editing", "testing"][i],
+      })),
     };
     await send([]);
     await page.goto(base);
@@ -148,6 +152,10 @@ test("Desk groups live helpers under their parent and directs the display withou
     await snapshot("focus");
     await send([team]);
     await expect(page.locator(".helper strong")).toHaveText(["Schema", "UI", "Tests"]);
+    await expect(page.locator('.family [data-device="macbook"]')).toHaveCount(4);
+    await expect(page.locator(".helper .thought")).toHaveCount(3);
+    await expect(page.locator(".helper .scribble")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".helper .tick")).toHaveCount(3);
     await snapshot("team");
     await send([{ ...parent, subagents: 1, name: "A".repeat(100) }]);
     await expect(page.locator(".helper")).toHaveCount(1);
@@ -162,6 +170,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator(".helper")).toHaveCount(3);
     await send([{ ...parent, returned: [{ key: "0", name: "Schema", outcome: "idle" }] }]);
     await expect(page.getByRole("status")).toContainText("Schema returned");
+    await expect(page.locator(".delivery .flap")).toHaveCount(1);
     await page.clock.fastForward(3100);
     await expect(page.getByRole("status")).toHaveCount(0);
     await send([{ ...parent, returned: [{ key: "1", name: "UI", outcome: "failed" }] }]);
@@ -183,6 +192,10 @@ test("Desk groups live helpers under their parent and directs the display withou
     await send([{ ...team, phase: "testing" }, audio]);
     await expect(page.locator(".banner")).toHaveText("3 sessions / 5 subagents");
     await expect(page.locator(".compact .helper-count")).toHaveText(["+3", "+2"]);
+    await expect(page.locator('.compact [data-device="macintosh"]')).toHaveCount(1);
+    await expect(page.locator('.compact [data-device="macbook"]')).toHaveCount(2);
+    await page.clock.fastForward(900);
+    await expect(page.locator(".compact .tick")).toHaveCount(3);
     await snapshot("compact");
     const extra = [3, 4, 5].map((i) => ({ ...parent, key: `s${i}`, name: `Job ${i}` }));
     await send([team, audio, ...extra.slice(0, 1)]);
@@ -195,12 +208,37 @@ test("Desk groups live helpers under their parent and directs the display withou
     await send([]);
     await send([], "Mac mini");
     await expect(page.locator(".rest time")).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await send([{ ...parent, phase: "searching" }]);
+    await expect(page.locator(".inspect")).toHaveCSS("animation-name", "inspect");
+    await send([{ ...parent, phase: "reading" }]);
+    await send([{ ...parent, phase: "tools" }]);
+    await page.clock.fastForward(900);
+    await expect(page.locator(".ratchet")).toHaveCSS("animation-name", "turn");
+    await send([{ ...parent, phase: "compacting" }]);
+    await page.clock.fastForward(900);
+    await expect(page.locator(".squish")).toHaveCSS("animation-name", "pack");
+    await client.callTool({
+      name: "report_activity",
+      arguments: {
+        machine: "MacBook",
+        state: "idle",
+        sessions: [],
+        answered: [{ key: "s1", name: "Cover images" }],
+      },
+    });
+    await expect(page.locator(".celebration")).toContainText("Cover images answered");
+    await page.clock.fastForward(3100);
+    await expect(page.locator(".rest time")).toBeVisible();
     for (const [state, title] of [
       ["waiting", "Needs you"],
       ["error", "Session failed"],
     ] as const) {
       await client.callTool({ name: "report_activity", arguments: { machine: "Mac mini", state } });
       await expect(page.locator(".banner")).toHaveText(title);
+      if (state === "waiting") {
+        await expect(page.locator(".wave")).toHaveCSS("animation-name", "wave-hand");
+      }
     }
     hub.kill();
     await expect(page.locator(".banner")).toHaveText("Offline");

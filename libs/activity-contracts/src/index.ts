@@ -16,6 +16,7 @@ const phase = z.enum([
   "compacting",
   "delegating",
   "testing",
+  "searching",
 ]);
 const helper = z.strictObject({
   key: label(48),
@@ -54,6 +55,11 @@ export const reportSchema = z
     state: z.enum(["idle", "working", "waiting", "error", "sleeping"]),
     activity: label(100).optional(),
     active: z.number().int().min(0).max(10000).optional(),
+    answered: z
+      .array(z.strictObject({ key: label(48), name: label(100).optional() }))
+      .max(8)
+      .refine(uniqueKeys)
+      .optional(),
     sessions: z.array(session).max(100).refine(uniqueKeys).optional(),
   })
   .refine(

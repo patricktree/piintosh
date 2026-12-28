@@ -44,7 +44,16 @@ export function desk(machines: Machine[], disconnected: boolean) {
   const mood: Machine["state"] | "hello" | "offline" =
     alert?.state ??
     (live.length ? "sleeping" : disconnected || machines.length ? "offline" : "hello");
-  return { rows, sessions, helpers, alert, pages, pageRows, mood };
+  return {
+    restMachine: live.length === 1 ? live[0]?.machine : undefined,
+    rows,
+    sessions,
+    helpers,
+    alert,
+    pages,
+    pageRows,
+    mood,
+  };
 }
 
 export function elapsed(start: number | undefined, now: number) {
@@ -58,7 +67,13 @@ export function elapsed(start: number | undefined, now: number) {
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-export type Delivery = { parent: string; id: string; text: string; failed: boolean };
+export type Delivery = {
+  machine: string;
+  parent: string;
+  id: string;
+  text: string;
+  kind: "answered" | "failed" | "returned";
+};
 // Only animate an observed transition, never replay a stale snapshot on reconnect.
 export function delivery(before: Machine[], after: Machine[]): Delivery | undefined {
   const messages: Delivery[] = [];
@@ -66,6 +81,21 @@ export function delivery(before: Machine[], after: Machine[]): Delivery | undefi
     const prior = before.find((m) => m.machine === machine.machine && m.online);
     if (!machine.online || !prior || machine.lastSeen < prior.lastSeen) {
       continue;
+    }
+    for (const answer of machine.answered ?? []) {
+      if (
+        !prior.sessions?.some((session) => session.key === answer.key) ||
+        machine.sessions?.some((session) => session.key === answer.key)
+      ) {
+        continue;
+      }
+      messages.push({
+        machine: machine.machine,
+        parent: JSON.stringify([machine.machine, answer.key]),
+        id: JSON.stringify([machine.machine, answer.key, machine.lastSeen]),
+        kind: "answered",
+        text: `${answer.name ?? "Session"} answered`,
+      });
     }
     for (const session of machine.sessions ?? []) {
       const previous = prior.sessions?.find((s) => s.key === session.key);
@@ -78,13 +108,14 @@ export function delivery(before: Machine[], after: Machine[]): Delivery | undefi
         }
         const failed = helper.outcome === "failed";
         messages.push({
+          machine: machine.machine,
           parent: JSON.stringify([machine.machine, session.key]),
           id: JSON.stringify([machine.machine, session.key, helper.key, machine.lastSeen]),
           text: `${helper.name ?? "Helper"} ${failed ? "failed" : "returned"}`,
-          failed,
+          kind: failed ? "failed" : "returned",
         });
       }
     }
   }
-  return messages.find((msg) => msg.failed) ?? messages[0];
+  return messages.find((msg) => msg.kind === "failed") ?? messages[0];
 }

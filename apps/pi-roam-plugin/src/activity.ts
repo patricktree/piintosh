@@ -14,7 +14,7 @@ export function configuration(env: NodeJS.ProcessEnv) {
   if (!reportSchema.shape.machine.safeParse(machine).success) {
     throw new Error("Invalid PIINTOSH_MACHINE");
   }
-  return { machine, url, showNames: env.PIINTOSH_SESSION_NAMES === "1" };
+  return { machine, url };
 }
 
 type Rows = readonly { attention: string; name: string }[];
@@ -42,11 +42,32 @@ export type AgentRow = {
 };
 export type SessionRow = Rows[number] & {
   row: string;
-  summary?: { run: string; busy: number; main: string } | null;
+  summary?: { run: string; busy: number; main: string; answeredAt?: number } | null;
   main?: AgentRow;
   helpers?: readonly AgentRow[];
 };
 type SessionRows = readonly SessionRow[];
+
+// Only classify reported tool names. Bash and code mode do not expose the work inside.
+// First match wins across simultaneous calls, independent of their order.
+const toolPhases = [
+  ["editing", ["edit", "write"]],
+  ["delegating", ["subagent", "pi__subagents__tools__spawn", "pi__subagents__tools__send"]],
+  ["testing", ["test", "runTest", "runTests", "run_test", "run_tests", "pytest", "vitest", "jest"]],
+  [
+    "searching",
+    [
+      "search",
+      "grep",
+      "find",
+      "webSearch",
+      "tools_webSearch_run",
+      "web_search",
+      "pi__context__tools__search",
+    ],
+  ],
+  ["reading", ["read", "pi__context__tools__read"]],
+] satisfies [WorkSession["phase"], string[]][];
 
 function phase(agent?: AgentRow): WorkSession["phase"] {
   const step = agent?.run.kind === "busy" ? agent.run.work?.step : undefined;
@@ -54,27 +75,30 @@ function phase(agent?: AgentRow): WorkSession["phase"] {
     case "thinking":
     case "compacting":
       return step.kind;
-    case "tools":
-      if (step.names?.some((name) => name === "edit" || name === "write")) {
-        return "editing";
-      }
-      if (step.names?.includes("read")) {
-        return "reading";
-      }
-      return "tools";
+    case "tools": {
+      // MCP prefixes verbs with mcp__<server>__, e.g. mcp__radius__webSearch.
+      const names = step.names?.map((name) => {
+        const parts = name.split("__");
+        return parts.length === 3 && parts[0] === "mcp" ? parts[2] : name;
+      });
+      return (
+        toolPhases.find(([, tools]) => names?.some((name) => tools.includes(name)))?.[0] ?? "tools"
+      );
+    }
     default:
       return "working";
   }
 }
 
+function label(name: string) {
+  const clean = displayName(name);
+  return clean ? { name: clean } : {};
+}
+
 // Only retain local ids for the current working stretch. Never spread a Pi row into a report.
-export function sessionProjection(showNames: boolean) {
+export function sessionProjection() {
   let sequence = 0;
   const allocate = () => String(++sequence);
-  const label = (name: string) => {
-    const clean = showNames && displayName(name);
-    return clean ? { name: clean } : {};
-  };
   const active = new Map<string, { key: string; startedAt: number; keys: Map<string, string> }>();
   return (rows: SessionRows, now: number): WorkSession[] | undefined => {
     const working = rows.filter((session) => session.attention === "working");
@@ -136,6 +160,91 @@ export function sessionProjection(showNames: boolean) {
   };
 }
 
+// SelectionList and Things.factsOf both carry generic summaries.
+export function sessionSummary(value: unknown): SessionRow["summary"] {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("run" in value) ||
+    typeof value.run !== "string" ||
+    !("busy" in value) ||
+    typeof value.busy !== "number" ||
+    !Number.isSafeInteger(value.busy) ||
+    value.busy < 0 ||
+    !("main" in value) ||
+    typeof value.main !== "string" ||
+    !value.main
+  ) {
+    return null;
+  }
+  const answeredAt =
+    "answeredAt" in value &&
+    typeof value.answeredAt === "number" &&
+    Number.isSafeInteger(value.answeredAt) &&
+    value.answeredAt >= 0
+      ? value.answeredAt
+      : undefined;
+  return { run: value.run, busy: value.busy, main: value.main, answeredAt };
+}
+
+type FactsOf = (
+  rows: string[],
+) => Promise<readonly { row: string; attention: string; summary: unknown }[]>;
+
+// A dropped selection row is not evidence of an answer. Look up the current facts once,
+// comparing only with the immediately preceding busy snapshot of the same main.
+function answerWindow(factsOf?: FactsOf) {
+  type Candidate = { key: string; name?: string; main: string; answeredAt: number };
+  let busy = new Map<string, Candidate>();
+  return async (rows: SessionRows, work?: WorkSession[]) => {
+    const previous = busy;
+    busy = new Map();
+    const answered: NonNullable<Report["answered"]> = [];
+    if (!factsOf || !work) {
+      return answered;
+    }
+    let index = 0;
+    for (const { row, attention, summary } of rows) {
+      previous.delete(row);
+      if (attention !== "working") {
+        continue;
+      }
+      // Projection preserves the order of working rows, ignoring alerts.
+      const { key, name } = work[index++];
+      if (summary?.run === "busy" && summary.busy > 0 && summary.answeredAt !== undefined) {
+        busy.set(row, { key, name, main: summary.main, answeredAt: summary.answeredAt });
+      }
+    }
+    if (!previous.size) {
+      return answered;
+    }
+    try {
+      for (const fact of await factsOf([...previous.keys()])) {
+        const before = previous.get(fact.row);
+        previous.delete(fact.row);
+        const after = sessionSummary(fact.summary);
+        if (
+          before &&
+          fact.attention === "none" &&
+          after?.main === before.main &&
+          after.run === "idle" &&
+          after.busy === 0 &&
+          after.answeredAt !== undefined &&
+          after.answeredAt > before.answeredAt
+        ) {
+          answered.push({ key: before.key, ...(before.name ? { name: before.name } : {}) });
+          if (answered.length === 8) {
+            break;
+          }
+        }
+      }
+    } catch {
+      // Missing facts never block the ordinary activity report or trigger a later retry.
+    }
+    return answered;
+  };
+}
+
 const FAILURE_WINDOW_MS = 60_000;
 
 // Pi's touchedAt is the last message, not the failure time. Seed the first snapshot
@@ -168,20 +277,14 @@ function failureWindow() {
   };
 }
 
-export function summarize(machine: string, rows: Rows, nameIndex?: number): Report {
+export function summarize(machine: string, rows: Rows, nameIndex = 0): Report {
   const working = rows.filter((row) => row.attention === "working");
   const active = working.length;
   const failure = rows.find((row) => row.attention === "failed");
-  const current =
-    nameIndex === undefined ? undefined : active ? working[nameIndex % active] : failure;
+  const waiting = rows.find((row) => row.attention === "needs-you");
+  const current = active ? working[nameIndex % active] : (failure ?? waiting);
   const activity = current && displayName(current.name);
-  const state = active
-    ? "working"
-    : failure
-      ? "error"
-      : rows.some((row) => row.attention === "needs-you")
-        ? "waiting"
-        : "idle";
+  const state = active ? "working" : failure ? "error" : waiting ? "waiting" : "idle";
   return { machine, state, active: Math.min(active, 10000), ...(activity ? { activity } : {}) };
 }
 
@@ -190,14 +293,15 @@ export async function publish(
   machine: string,
   signal: AbortSignal,
   source: {
-    showNames: boolean;
     subscribe(changed: () => void): void;
     snapshot(): Promise<SessionRows>;
+    factsOf?: FactsOf;
     send(report: Report): Promise<void>;
   },
 ) {
   const filterFailures = failureWindow();
-  const sessions = sessionProjection(source.showNames);
+  const sessions = sessionProjection();
+  const answers = answerWindow(source.factsOf);
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let nameIndex = 0;
   let dirty = true;
@@ -235,13 +339,19 @@ export async function publish(
       if ((previous?.active ?? 0) < 2) {
         nameIndex = 0;
       }
-      const report = summarize(machine, rows, source.showNames ? nameIndex : undefined);
+      const report = summarize(machine, rows, nameIndex);
       const work = sessions(rows, now);
       if (work) {
         report.sessions = work;
       }
+      const answered = await answers(snapshot, work);
+      if (answered.length) {
+        report.answered = answered;
+      }
       if (
         !heartbeat &&
+        !report.answered &&
+        !previous?.answered &&
         previous?.state === report.state &&
         previous.active === report.active &&
         previous.activity === report.activity &&
