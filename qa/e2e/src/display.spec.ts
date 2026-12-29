@@ -231,6 +231,9 @@ test("Desk groups live helpers under their parent and directs the display withou
     await send([]);
     await send([], "Mac mini");
     await expect(page.locator(".rest time")).toBeVisible();
+    await send([{ ...parent, phase: "tools" }]);
+    await expect(page.locator(".engine")).toBeVisible();
+    await snapshot("engine");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await send([{ ...parent, phase: "thinking" }]);
     await expect(page.locator(".focus")).toHaveCSS("animation-name", "ponder");
@@ -263,6 +266,9 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator(".ratchet")).toHaveCSS("animation-name", "turn");
     await expect(page.locator(".engine")).toBeVisible();
     await expect(page.locator(".sweat")).toHaveCSS("animation-name", "drip");
+    await expect(page.locator(".piston")).toHaveCount(3);
+    await expect(page.locator(".flywheel")).toHaveCSS("animation-name", "flywheel");
+    await expect(page.locator(".puff").first()).toHaveCSS("animation-name", "puff");
     // The bolt advances with the wrench and stays put as the handle resets.
     const stroke = await page.locator(".portrait").evaluate((svg) => {
       const handle = svg.querySelector(".ratchet")!;
