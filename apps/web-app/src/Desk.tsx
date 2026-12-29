@@ -1,10 +1,10 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Machine, WorkSession } from "@piintosh/activity-contracts";
 import { Face, isMacBook, usePose } from "./Face";
 import { Letters } from "./Letters";
 import { startEngine } from "./engine";
 import { startTyping } from "./keyboard";
-import { desk, elapsed, workers, type Seat, type Delivery } from "./director";
+import { desk, elapsed, instances, workers, type Seat, type Delivery } from "./director";
 import "./desk.css";
 
 const phaseNames = {
@@ -66,12 +66,18 @@ function quantity(n: number, label: string) {
 function Banner({ text, page }: { text: string | Seat; page?: string }) {
   return (
     <div className="banner">
+      {text !== "Piintosh" && (
+        <span className="brand">
+          <img alt="" src="/mac.svg" />
+          Piintosh
+        </span>
+      )}
       {typeof text === "string" ? (
         <h1 title={text}>{text}</h1>
       ) : (
         <SessionHeading row={text} as="h1" />
       )}
-      {page && <span>{page}</span>}
+      {page && <span className="page">{page}</span>}
     </div>
   );
 }
@@ -96,19 +102,27 @@ function Metadata({
 }) {
   return (
     <div className="metadata">
-      <span>{row.machine}</span>
       <span>{row.total > 1 ? `${row.total} active` : phaseNames[pose]}</span>
       <time>{elapsed(row.startedAt, now)}</time>
     </div>
   );
 }
-function SessionCard({ row, now }: { row: Seat; now: number }) {
+// The Pi Roam instance, right below its avatar.
+function Caption({ machine }: { machine: string }) {
+  return (
+    <span className="caption" title={machine}>
+      {machine}
+    </span>
+  );
+}
+function SessionCard({ row, now, caption }: { row: Seat; now: number; caption: boolean }) {
   const pose = usePose(row.phase);
   return (
     <div className="session-card">
       <div className="session-mac">
         <Face mood="working" phase={pose} machine={row.machine} />
       </div>
+      {caption && <Caption machine={row.machine} />}
       <div className="session-info">
         <div className="row-title">
           <SessionHeading row={row} as="strong" />
@@ -143,6 +157,7 @@ function Family({ row, now }: { row: Seat; now: number }) {
       <div className="parent">
         <Face mood="working" phase={pose} machine={row.machine} />
       </div>
+      <Caption machine={row.machine} />
       <Metadata row={row} now={now} pose={pose} />
       {many ? (
         <div className="many">
@@ -232,6 +247,32 @@ function Rest({ model, now }: { model: ReturnType<typeof desk>; now: number }) {
     </>
   );
 }
+// Neighboring sessions of one Pi Roam instance share a label along the left edge.
+function Instance({
+  machine,
+  share,
+  rows,
+  children,
+}: {
+  machine: string;
+  share: number;
+  rows: number;
+  children: ReactNode;
+}) {
+  const style: CSSProperties & Record<"--rows" | "--share" | "--chars", number> = {
+    "--rows": rows,
+    "--share": share,
+    "--chars": Array.from(machine).length,
+  };
+  return (
+    <div className="instance" style={style}>
+      <span className="edge" title={machine}>
+        {machine}
+      </span>
+      <div className="instance-rows">{children}</div>
+    </div>
+  );
+}
 function Pages({ model, now }: { model: ReturnType<typeof desk>; now: number }) {
   const { sessions, helpers, pages, pageRows, rows } = model;
   const [index, setIndex] = useState(0);
@@ -249,11 +290,28 @@ function Pages({ model, now }: { model: ReturnType<typeof desk>; now: number }) 
   return (
     <>
       <Banner text={header} page={pages > 1 ? `${page + 1}/${pages}` : ""} />
-      <div className={rows.length === 2 ? "pair" : `compact rows-${visible.length}`}>
-        {visible.map((row) => (
-          <SessionCard key={row.id} row={row} now={now} />
-        ))}
-      </div>
+      {rows.length === 2 ? (
+        <div className="pair">
+          {visible.map((row) => (
+            <SessionCard key={row.id} row={row} now={now} caption />
+          ))}
+        </div>
+      ) : (
+        <div className={`compact rows-${visible.length}`}>
+          {instances(visible).map(({ machine, seats }) => (
+            <Instance
+              key={machine}
+              machine={machine}
+              share={seats.length / visible.length}
+              rows={seats.length}
+            >
+              {seats.map((row) => (
+                <SessionCard key={row.id} row={row} now={now} caption={false} />
+              ))}
+            </Instance>
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -319,9 +377,9 @@ export function Desk({
         </>
       ) : (
         <>
-          <Banner text={first.machine} />
+          <Banner text={quantity(model.sessions, "session")} />
           <div className="solo">
-            <SessionCard key={first.id} row={first} now={now} />
+            <SessionCard key={first.id} row={first} now={now} caption />
           </div>
         </>
       )}

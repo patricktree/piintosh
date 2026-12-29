@@ -147,10 +147,15 @@ test("Desk groups live helpers under their parent and directs the display withou
     };
     await send([]);
     await page.goto(base);
+    // The sleeping desk already carries the name as its title.
+    await expect(page.locator(".brand")).toHaveCount(0);
+    await expect(page.locator(".banner h1")).toHaveText("Piintosh");
     await expect(page.locator(".rest time")).toBeVisible();
     await expect(page.locator("button")).toHaveCount(0);
     await send([parent]);
     await expect(page.locator(".solo strong")).toHaveText("Cover images");
+    await expect(page.locator(".brand")).toHaveText("Piintosh");
+    await expect(page.locator(".solo .caption")).toHaveText("MacBook");
     await snapshot("focus");
     const qualified = { ...parent, project: "Piintosh", name: "Avatar Improvements" };
     await send([qualified]);
@@ -174,6 +179,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator(".banner h1")).toHaveText("Cover images");
     await expect(page.locator(".helper strong")).toHaveText(["Schema", "UI", "Tests"]);
     await expect(page.locator('.family [data-device="macbook"]')).toHaveCount(4);
+    await expect(page.locator(".family .caption")).toHaveText("MacBook");
     await expect(page.locator(".helper .thought")).toHaveCount(3);
     await expect(page.locator(".helper .thought").first()).toHaveCSS("animation-name", "none");
     await expect(page.locator(".helper .retyped")).toHaveCSS("animation-name", "none");
@@ -205,6 +211,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator(".pair .helper-count")).toHaveText("+3");
     await expect(page.locator(".pair .qualified")).toHaveText("Avatar Improvements (Piintosh)");
     await expect(page.locator(".pair .qualified span").last()).toHaveText(" (Piintosh)");
+    await expect(page.locator(".pair .caption")).toHaveText(["MacBook", "Mac mini"]);
     await snapshot("pair");
     const audio = {
       ...parent,
@@ -215,20 +222,27 @@ test("Desk groups live helpers under their parent and directs the display withou
       subagents: 2,
     };
     await send([{ ...team, phase: "testing" }, audio]);
-    await expect(page.locator(".banner")).toHaveText("3 sessions / 5 subagents");
+    await expect(page.locator(".banner h1")).toHaveText("3 sessions / 5 subagents");
     await expect(page.locator(".compact .helper-count")).toHaveText(["+3", "+2"]);
     await expect(page.locator('.compact [data-device="macintosh"]')).toHaveCount(1);
     await expect(page.locator('.compact [data-device="macbook"]')).toHaveCount(2);
     await page.clock.fastForward(900);
     await expect(page.locator(".compact .tick")).toHaveCount(3);
+    // From three sessions on, neighbors share one label along the edge.
+    await expect(page.locator(".caption")).toHaveCount(0);
+    await expect(page.locator(".edge")).toHaveText(["MacBook", "Mac mini"]);
+    const [shared, single] = await page
+      .locator(".instance")
+      .evaluateAll((parts) => parts.map((part) => part.clientHeight));
+    expect(Math.abs(shared! - 2 * single!)).toBeLessThan(6);
     await snapshot("compact");
     const extra = [3, 4, 5].map((i) => ({ ...parent, key: `s${i}`, name: `Job ${i}` }));
     await send([team, audio, ...extra.slice(0, 1)]);
     await expect(page.locator(".compact .session-card")).toHaveCount(4);
     await send([team, audio, ...extra]);
-    await expect(page.locator(".banner span")).toHaveText("1/2");
+    await expect(page.locator(".banner .page")).toHaveText("1/2");
     await page.clock.fastForward(10001);
-    await expect(page.locator(".banner span")).toHaveText("2/2");
+    await expect(page.locator(".banner .page")).toHaveText("2/2");
     await expect(page.getByText("Avatar Improvements")).toBeVisible();
     await send([]);
     await send([], "Mac mini");
@@ -320,7 +334,7 @@ test("Desk groups live helpers under their parent and directs the display withou
       ["error", "Session failed"],
     ] as const) {
       await client.callTool({ name: "report_activity", arguments: { machine: "Mac mini", state } });
-      await expect(page.locator(".banner")).toHaveText(title);
+      await expect(page.locator(".banner h1")).toHaveText(title);
       if (state === "waiting") {
         await expect(page.locator(".wave")).toHaveCSS("animation-name", "wave-hand");
       }
@@ -332,7 +346,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     });
     await expect(page.locator(".rest .qualified span")).toHaveText([/^Long/, " (Piintosh)"]);
     hub.kill();
-    await expect(page.locator(".banner")).toHaveText("Offline");
+    await expect(page.locator(".banner h1")).toHaveText("Offline");
   } finally {
     hub.kill();
     await client.close();

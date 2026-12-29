@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Machine } from "@piintosh/activity-contracts";
-import { delivery, desk, elapsed, workers } from "./director";
+import { delivery, desk, elapsed, instances, workers } from "./director";
 
 const row = { key: "1", subagents: 2 };
 const machine: Machine = {
@@ -94,4 +94,20 @@ it("hears every working session and helper, on any page, up to a cap", () => {
   expect(phases([{ ...machine, state: "idle", sessions: [] }])).toEqual([]);
   const ids = workers(desk([machine, { ...machine, machine: "Book" }], false).rows);
   expect(new Set(ids.map(({ id }) => id)).size).toBe(6);
+});
+it("labels each instance once per page, also when a page splits its sessions", () => {
+  const three = ["1", "2", "3"].map((key) => ({ key, subagents: 0 }));
+  const { pageRows } = desk(
+    [
+      { ...machine, sessions: three },
+      { ...machine, machine: "Book", sessions: three },
+    ],
+    false,
+  );
+  const labels = [0, 1].map((page) =>
+    instances(pageRows(page)).map((group) => [group.machine, group.seats.length]),
+  );
+  expect(labels).toEqual([[["Mini", 3]], [["Book", 3]]]);
+  expect(instances([...pageRows(0).slice(1), ...pageRows(1).slice(0, 1)])).toHaveLength(2);
+  expect(instances([])).toEqual([]);
 });
