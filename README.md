@@ -11,7 +11,7 @@ Open `/` on the display. No controls, cursor or scrolling are needed. The layout
 - The screen looks like a Macintosh of 1984. The menu bar lists every known Pi Roam instance, dithered while it is offline, and the time. Session titles are window titles, with activity, subagents and time in the row below. Failures and requests for input are alert boxes.
 - When connected machines are idle, a sleeping Macintosh shows the time, with the instances as desktop icons. A lost feed or expired publishers show Offline instead.
 - One session fills the screen. Up to three busy helpers sit under their parent, four to eight in two rows, and nine or more become a count. An envelope briefly marks an observed return; a failed helper gets an alert. Disappearance alone means neither.
-- Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. The scroll bar shows which one is on screen. A miniature Macintosh and `+N` count active helpers, not extra sessions.
+- Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. The scroll bar shows which one is on screen. Busy helpers stay visible and animated in every layout: below their session in two windows, and in a tray at the end of its row in a list. If there are more than fit, `+N` counts the rest.
 
 Sessions inside a Pi Roam project show the session in bold with the project in parentheses, for example **Avatar Improvements** (Piintosh). Outside a project, only the session name appears. If the line gets too long, the session is shortened and the project stays.
 

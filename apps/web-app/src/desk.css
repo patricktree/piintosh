@@ -343,7 +343,7 @@ body:has(.desk) {
 .row-title strong {
   font-size: clamp(
     24 * var(--p),
-    round(down, 975 * var(--p) / var(--chars, 1), 8 * var(--p)),
+    round(down, var(--room, 975) * var(--p) / var(--chars, 1), 8 * var(--p)),
     32 * var(--p)
   );
 }
@@ -355,6 +355,105 @@ body:has(.desk) {
 }
 .rows-4 .session-info {
   gap: calc(1 * var(--p));
+}
+
+/* Subagents beside their session, always animated. In a list they stand in a tray at the
+   end of the row, up to three in one column, else in two. */
+.crew .helper {
+  display: flex;
+  min-width: 0;
+}
+.crew strong {
+  font: calc(16 * var(--p)) / calc(10 * var(--p)) var(--finder);
+}
+.crew svg {
+  width: 100%;
+  height: 100%;
+}
+.more {
+  place-self: center;
+  font-family: var(--finder);
+}
+.compact .crew {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, calc(92 * var(--p)));
+  grid-auto-rows: calc(22 * var(--p));
+  align-content: space-evenly;
+  align-self: stretch;
+  padding-left: calc(4 * var(--p));
+  margin-right: calc(-8 * var(--p));
+  border-left: var(--p) solid;
+}
+.compact .session-card:has(.crew) {
+  --room: 500;
+}
+.compact .crew-1,
+.compact .crew-2,
+.compact .crew-3 {
+  grid-template-columns: calc(98 * var(--p));
+}
+.compact .session-card:has(.crew-1, .crew-2, .crew-3) {
+  --room: 730;
+}
+.compact .crew .helper {
+  gap: calc(2 * var(--p));
+  align-items: center;
+}
+.compact .crew .mini {
+  flex: none;
+  width: calc(37 * var(--p));
+  height: calc(23 * var(--p));
+}
+.compact .crew-1,
+.compact .crew-2 {
+  grid-auto-rows: calc(28 * var(--p));
+}
+.compact .crew-1 .mini,
+.compact .crew-2 .mini {
+  width: calc(45 * var(--p));
+  height: calc(28 * var(--p));
+}
+
+/* In a window of their own size they stand below the avatar, with the names underneath. */
+.pair .crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(5 * var(--p)) 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: calc(8 * var(--p));
+}
+.pair .content:has(.crew) .session-mac {
+  height: calc(104 * var(--p));
+}
+.pair .caption {
+  flex: none;
+}
+.pair .crew .helper {
+  flex-direction: column;
+  align-items: center;
+  width: 25%;
+}
+.pair .crew .mini {
+  width: calc(74 * var(--p));
+  height: calc(46 * var(--p));
+}
+.pair .crew-1 .helper,
+.pair .crew-2 .helper,
+.pair .crew-3 .helper {
+  width: 30%;
+}
+.pair .crew-5 .helper {
+  width: 20%;
+}
+.pair .crew:is(.crew-5, .crew-6, .crew-7, .crew-8) .mini {
+  width: calc(62 * var(--p));
+  height: calc(39 * var(--p));
+}
+.pair .more {
+  width: 25%;
 }
 
 .family .content {
@@ -382,7 +481,7 @@ body:has(.desk) {
   content: "";
   background: black;
 }
-.helper {
+.tree .helper {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -391,11 +490,11 @@ body:has(.desk) {
   min-width: 0;
   padding: calc(14 * var(--p)) calc(4 * var(--p)) 0;
 }
-.helper strong {
+.tree .helper strong {
   padding-top: calc(2 * var(--p));
   font-family: var(--finder);
 }
-.helper::before {
+.tree .helper::before {
   position: absolute;
   top: calc(6 * var(--p));
   left: 0;
@@ -403,17 +502,17 @@ body:has(.desk) {
   content: "";
   border-top: var(--p) solid;
 }
-.helper:first-child::before {
+.tree .helper:first-child::before {
   left: 50%;
   width: 50%;
 }
-.helper:last-child::before {
+.tree .helper:last-child::before {
   width: 50%;
 }
-.helper:only-child::before {
+.tree .helper:only-child::before {
   display: none;
 }
-.helper::after {
+.tree .helper::after {
   position: absolute;
   top: calc(6 * var(--p));
   width: var(--p);
