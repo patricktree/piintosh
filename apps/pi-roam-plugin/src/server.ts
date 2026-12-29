@@ -68,9 +68,7 @@ async function follow(ctx: Ctx<PiRoamPrincipal>, session: string, changed: () =>
         stop,
         read: (row: SessionRow): SessionRow => ({
           ...row,
-          main: agent.conversations.value.rows.find(
-            (agentRow) => agentRow.conversation === row.summary?.main,
-          ),
+          conversations: agent.conversations.value.rows,
           helpers: agent.subagents.value.rows,
         }),
       };

@@ -48,7 +48,8 @@ export type AgentRow = {
 export type SessionRow = Rows[number] & {
   row: string;
   summary?: { run: string; busy: number; main: string; answeredAt?: number } | null;
-  main?: AgentRow;
+  // Every conversation of the session, its registered subagents' included.
+  conversations?: readonly AgentRow[];
   helpers?: readonly AgentRow[];
 };
 type SessionRows = readonly SessionRow[];
@@ -70,7 +71,6 @@ export function projectLabel(location: Location) {
 // First match wins across simultaneous calls, independent of their order.
 const toolPhases = [
   ["editing", ["edit", "write"]],
-  ["delegating", ["subagent", "pi__subagents__tools__spawn", "pi__subagents__tools__send"]],
   ["testing", ["test", "runTest", "runTests", "run_test", "run_tests", "pytest", "vitest", "jest"]],
   [
     "searching",
@@ -86,6 +86,7 @@ const toolPhases = [
   ],
   ["reading", ["read", "pi__context__tools__read"]],
 ] satisfies [WorkSession["phase"], string[]][];
+const delegation = ["subagent", "pi__subagents__tools__spawn", "pi__subagents__tools__send"];
 
 function phase(agent?: AgentRow): WorkSession["phase"] {
   const step = agent?.run.kind === "busy" ? agent.run.work?.step : undefined;
@@ -99,8 +100,13 @@ function phase(agent?: AgentRow): WorkSession["phase"] {
         const parts = name.split("__");
         return parts.length === 3 && parts[0] === "mcp" ? parts[2] : name;
       });
+      // A blocking subagent call only counts while nothing else runs beside it.
+      const own = names?.filter((name) => !delegation.includes(name));
+      if (names?.length && !own?.length) {
+        return "delegating";
+      }
       return (
-        toolPhases.find(([, tools]) => names?.some((name) => tools.includes(name)))?.[0] ?? "tools"
+        toolPhases.find(([, tools]) => own?.some((name) => tools.includes(name)))?.[0] ?? "tools"
       );
     }
     default:
@@ -111,6 +117,19 @@ function phase(agent?: AgentRow): WorkSession["phase"] {
 function label(name: string) {
   const clean = displayName(name);
   return clean ? { name: clean } : {};
+}
+
+// What a session does itself, besides its subagents. People can work in several of its
+// conversations, so one that is no registered subagent is the session's own work.
+function ownWork({ summary, conversations, helpers }: SessionRow) {
+  const registered = new Set(helpers?.map(({ conversation }) => conversation));
+  const busy = (conversations ?? []).filter(
+    ({ conversation, run }) =>
+      run.kind === "busy" && (conversation === summary?.main || !registered.has(conversation)),
+  );
+  // The summary and the live list update separately. Either one may be the first to know.
+  const count = Math.max(busy.length, summary?.run === "busy" ? 1 : 0);
+  return { count, agent: busy.find((row) => row.conversation === summary?.main) ?? busy[0] };
 }
 
 // Only retain local ids for the current working stretch. Never spread a Pi row into a report.
@@ -130,7 +149,8 @@ export function sessionProjection() {
       active.clear();
       return undefined;
     }
-    return working.map(({ row, name, project, summary, main, helpers }) => {
+    return working.map((session) => {
+      const { row, name, project, summary, helpers } = session;
       const current = active.get(row) ?? {
         key: allocate(),
         startedAt: now,
@@ -138,7 +158,8 @@ export function sessionProjection() {
       };
       active.set(row, current);
       const busy = summary && Number.isSafeInteger(summary.busy) ? summary.busy : 0;
-      const subagents = Math.min(10000, Math.max(0, busy - (summary?.run === "busy" ? 1 : 0)));
+      const own = ownWork(session);
+      const subagents = Math.min(10000, Math.max(0, busy - own.count));
       const seen = new Map<string, string>();
       const details = (helpers ?? [])
         .filter((agent) => agent.run.kind === "busy" && agent.conversation !== summary?.main)
@@ -170,7 +191,7 @@ export function sessionProjection() {
         ...label(name),
         ...(project ? { project } : {}),
         startedAt: current.startedAt,
-        phase: summary?.run !== "busy" && subagents ? "delegating" : phase(main),
+        phase: !own.count && subagents ? "delegating" : phase(own.agent),
         subagents,
         ...(details.length ? { helpers: details } : {}),
         ...(returned.length ? { returned } : {}),
