@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Machine } from "@piintosh/activity-contracts";
-import { delivery, desk, elapsed } from "./director";
+import { delivery, desk, elapsed, typists } from "./director";
 
 const row = { key: "1", subagents: 2 };
 const machine: Machine = {
@@ -78,4 +78,20 @@ it("only celebrates a reported answer for a previously active session", () => {
   expect(delivery([], [update])).toBeUndefined();
   expect(delivery([machine], [{ ...update, sessions: [row], state: "working" }])).toBeUndefined();
   expect(delivery([update], [{ ...update, lastSeen: 3 }])).toBeUndefined();
+});
+const phases = (rows: Machine[]) => typists(desk(rows, false).rows).map(({ phase }) => phase);
+it("hears every working session and helper, on any page, up to a cap", () => {
+  const helpers = [{ key: "a", phase: "reading" as const }];
+  expect(phases([{ ...machine, sessions: [{ ...row, phase: "tools", helpers }] }])).toEqual([
+    "tools",
+    "reading",
+    undefined,
+  ]);
+  const sessions = Array.from({ length: 9 }, (_, i) => ({ key: String(i), subagents: 0 }));
+  expect(phases([{ ...machine, sessions }])).toHaveLength(9);
+  expect(phases([{ ...machine, sessions: undefined, active: 3 }])).toHaveLength(3);
+  expect(phases([{ ...machine, sessions: [{ key: "1", subagents: 10_000 }] }])).toHaveLength(24);
+  expect(phases([{ ...machine, state: "idle", sessions: [] }])).toEqual([]);
+  const ids = typists(desk([machine, { ...machine, machine: "Book" }], false).rows);
+  expect(new Set(ids.map(({ id }) => id)).size).toBe(6);
 });

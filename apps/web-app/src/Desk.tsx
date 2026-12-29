@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { Machine, WorkSession } from "@piintosh/activity-contracts";
 import { Face, isMacBook, usePose } from "./Face";
 import { Letters } from "./Letters";
-import { desk, elapsed, type Seat, type Delivery } from "./director";
+import { startTyping } from "./keyboard";
+import { desk, elapsed, typists, type Seat, type Delivery } from "./director";
 import "./desk.css";
 
 const phaseNames = {
@@ -30,6 +31,12 @@ function SessionHeading({ row, as: Tag }: { row: Seat; as: "h1" | "strong" }) {
       <span>{session}</span>
     </Tag>
   );
+}
+// Uses the same held pose as the avatar, so sound and picture start and stop together.
+function Typist({ phase }: Pick<WorkSession, "phase">) {
+  const typing = usePose(phase) === "working";
+  useEffect(() => (typing ? startTyping() : undefined), [typing]);
+  return null;
 }
 function quantity(n: number, label: string) {
   return `${n} ${label}${n === 1 ? "" : "s"}`;
@@ -263,6 +270,9 @@ export function Desk({
   }
   return (
     <div className="desk">
+      {typists(model.rows).map(({ id, phase }) => (
+        <Typist key={id} phase={phase} />
+      ))}
       {notice &&
         first &&
         (answered ||
