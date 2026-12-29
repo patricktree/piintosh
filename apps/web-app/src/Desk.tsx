@@ -34,7 +34,8 @@ function SessionHeading({ row, as: Tag }: { row: Seat; as: "h1" | "strong" }) {
 }
 // Uses the same held pose as the avatar, so sound and picture start and stop together.
 function Typist({ phase }: Pick<WorkSession, "phase">) {
-  const typing = usePose(phase) === "working";
+  const pose = usePose(phase);
+  const typing = pose === "working" || pose === "editing";
   useEffect(() => (typing ? startTyping() : undefined), [typing]);
   return null;
 }

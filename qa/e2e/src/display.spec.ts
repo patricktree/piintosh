@@ -364,6 +364,10 @@ test("typing avatars are audible, add up and fall silent when the work changes",
     expect(await during(4000)).toBeGreaterThan(one * 2.5);
     await send(["editing"]);
     await expect(page.locator(".scribble")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await during(3000)).toBeGreaterThan(0);
+    await send(["tools"]);
+    await expect(page.locator(".engine")).toBeVisible();
     await page.waitForTimeout(1000);
     expect(await during(1500)).toBe(0);
   } finally {
