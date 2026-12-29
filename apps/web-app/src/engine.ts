@@ -23,11 +23,11 @@ export function startEngine() {
     }
     // The bolt bites at the end of the pull, then the ratchet clicks on the way back.
     const bolt = { name: "lock-closed", take: randomTake("lock-closed") } as const;
-    worker.sample({ ...bolt, gain: 0.2, rate: 0.9 }, "down", start + 0.58);
+    worker.sample({ ...bolt, gain: 0.1, rate: 0.9 }, "down", start + 0.58);
     for (let i = 0; i < 6; i++) {
       const click = { name: "hi75-knob", take: randomTake("hi75-knob") } as const;
       const at = start + 0.76 + i * 0.055 + Math.random() * 0.006;
-      worker.sample({ ...click, gain: near(0.6, 0.18), rate: 1.15, seconds: 0.05 }, "down", at);
+      worker.sample({ ...click, gain: near(0.3, 0.18), rate: 1.15, seconds: 0.05 }, "down", at);
     }
     return STROKE;
   }, delay);
