@@ -18,20 +18,36 @@ const phaseNames = {
   searching: "Searching",
   delegating: "Delegating",
 };
-function SessionHeading({ row, as: Tag }: { row: Seat; as: "h1" | "strong" }) {
-  const session = row.name || (row.total > 1 ? `${row.total} sessions` : "Session");
-  if (!row.project) {
-    return <Tag title={session}>{session}</Tag>;
+// "Session (Project)" on one line. The session gives way first, so the project stays readable.
+function Title({
+  session,
+  suffix,
+  as: Tag,
+}: {
+  session: string;
+  suffix: string;
+  as: "h1" | "strong";
+}) {
+  const title = session + suffix;
+  if (!suffix) {
+    return <Tag title={title}>{title}</Tag>;
   }
-  const title = `${row.project} / ${session}`;
   const style: CSSProperties & { "--chars": number } = { "--chars": Array.from(title).length };
   return (
     <Tag title={title} className="qualified" style={style}>
-      <span>{row.project}</span>
-      <span>{" / "}</span>
       <span>{session}</span>
+      <span>{suffix}</span>
     </Tag>
   );
+}
+function SessionHeading({ row, as }: { row: Seat; as: "h1" | "strong" }) {
+  const session = row.name || (row.total > 1 ? `${row.total} sessions` : "Session");
+  return <Title session={session} suffix={row.project ? ` (${row.project})` : ""} as={as} />;
+}
+// Alerts and notices arrive as one label. Keep a trailing "(Project)" visible there, too.
+function Label({ text }: { text: string }) {
+  const [, session = text, suffix = ""] = /^(.+?)( \([^()]+\)(?: answered)?)$/u.exec(text) ?? [];
+  return <Title session={session} suffix={suffix} as="strong" />;
 }
 // Uses the same held pose as the avatar, so sound and picture start and stop together.
 const sounds: Partial<Record<NonNullable<WorkSession["phase"]>, () => () => void>> = {
@@ -203,7 +219,7 @@ function Rest({ model, now }: { model: ReturnType<typeof desk>; now: number }) {
           </>
         ) : (
           <>
-            <strong>{alert?.activity || fallback}</strong>
+            <Label text={alert?.activity || fallback} />
             {alert && (
               <span>
                 {alert.machine}
@@ -269,7 +285,7 @@ export function Desk({
           <div className="rest-mac">
             <Face machine={notice.machine} mood="idle" />
           </div>
-          <strong>{notice.text}</strong>
+          <Label text={notice.text} />
         </div>
       </div>
     );
@@ -289,7 +305,7 @@ export function Desk({
               machine={notice.machine}
               returned={notice.kind === "returned"}
             />
-            <strong>{notice.text}</strong>
+            <Label text={notice.text} />
           </output>
         )}
       {!first ? (

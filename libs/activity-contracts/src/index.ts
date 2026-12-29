@@ -74,13 +74,13 @@ export type Report = z.infer<typeof reportSchema>;
 export type Machine = Report & { lastSeen: number; online: boolean };
 
 // Aggregate displays and transient alerts have one 100-character label.
-// Keep room for the session even when the project alone exceeds the budget.
+// The session gives way first; only an extreme project name is shortened as well.
 export function sessionTitle({ project, name }: Pick<WorkSession, "project" | "name">) {
   if (!project || !name) {
     return name || project;
   }
-  const prefix = shorten(project, Math.max(40, 97 - name.length));
-  return `${prefix} / ${shorten(name, 97 - prefix.length)}`;
+  const suffix = shorten(project, Math.max(40, 97 - name.length));
+  return `${shorten(name, 97 - suffix.length)} (${suffix})`;
 }
 
 const shorten = (text: string, limit: number) =>

@@ -12,7 +12,7 @@ Open `/` on the display. No controls, cursor or scrolling are needed. The layout
 - One session fills the screen. Up to three busy helpers sit under their parent, four to eight in two rows, and nine or more become a count. An envelope briefly marks an observed return; a failed helper gets an alert. Disappearance alone means neither.
 - Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. A miniature Macintosh and `+N` count active helpers, not extra sessions.
 
-Sessions inside a Pi Roam project show the project first and the session in bold, for example **Piintosh / Avatar Improvements**. Outside a project, only the session name appears. Each part can shorten independently on a small screen.
+Sessions inside a Pi Roam project show the session in bold with the project in parentheses, for example **Avatar Improvements** (Piintosh). Outside a project, only the session name appears. If the line gets too long, the session is shortened and the project stays.
 
 Work is audible. Each session or helper that is typing or editing types on its own keyboard. During tool calls its engine purrs softly while the wrench clunks and clicks. Everyone has their own rhythm, pitch and stereo position, including those on other pages, so more work sounds busier (up to 24 at once). Other poses are silent. Browsers block sound until someone clicks the page; start the kiosk with `--autoplay-policy=no-user-gesture-required` to hear it without interaction. Mute with the system volume. The keyboard and wrench recordings come from Josh Comeau's [Button Sounds](https://buttons.joshwcomeau.com) (MIT) and are served by the hub, not a CDN.
 

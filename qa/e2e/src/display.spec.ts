@@ -4,6 +4,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { test, expect } from "@playwright/test";
 
+const isCut = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
+
 test("a real MCP publisher changes the Wokyis screen without a reload", async ({ page }) => {
   const hub = spawn(process.execPath, ["dist/index.mjs"], {
     cwd: "../../apps/hub",
@@ -152,19 +154,22 @@ test("Desk groups live helpers under their parent and directs the display withou
     await snapshot("focus");
     const qualified = { ...parent, project: "Piintosh", name: "Avatar Improvements" };
     await send([qualified]);
-    await expect(page.locator(".solo strong")).toHaveText("Piintosh / Avatar Improvements");
+    await expect(page.locator(".solo strong")).toHaveText("Avatar Improvements (Piintosh)");
     await snapshot("project");
+    // Only the session is shortened. An extreme project still leaves room for it.
+    const [session, project] = [
+      page.locator(".qualified span").first(),
+      page.locator(".qualified span").last(),
+    ];
+    await send([{ ...qualified, name: "Avatar Improvements ".repeat(4).trim() }]);
+    await expect(session).toHaveText(/Avatar.*Improvements$/);
+    expect(await session.evaluate(isCut)).toBe(true);
+    expect(await project.evaluate(isCut)).toBe(false);
     await send([{ ...qualified, project: "P".repeat(100) }]);
-    await expect(page.locator(".qualified span").last()).toHaveText("Avatar Improvements");
-    await expect(page.locator(".qualified span").first()).toHaveText("P".repeat(100));
-    expect(
-      await page
-        .locator(".qualified span")
-        .last()
-        .evaluate((el) => el.clientWidth),
-    ).toBeGreaterThan(300);
+    await expect(project).toHaveText(` (${"P".repeat(100)})`);
+    expect(await session.evaluate((el) => el.clientWidth)).toBeGreaterThan(300);
     await send([{ ...team, project: "Studio" }]);
-    await expect(page.locator(".banner h1")).toHaveText("Studio / Cover images");
+    await expect(page.locator(".banner h1")).toHaveText("Cover images (Studio)");
     await send([team]);
     await expect(page.locator(".banner h1")).toHaveText("Cover images");
     await expect(page.locator(".helper strong")).toHaveText(["Schema", "UI", "Tests"]);
@@ -198,12 +203,9 @@ test("Desk groups live helpers under their parent and directs the display withou
     await send([other], "Mac mini");
     await expect(page.locator(".pair .session-card")).toHaveCount(2);
     await expect(page.locator(".pair .helper-count")).toHaveText("+3");
-    await expect(page.locator(".pair .qualified")).toHaveText("Piintosh / Avatar Improvements");
-    expect(
-      await page
-        .locator(".pair .qualified span")
-        .evaluateAll((parts) => parts.every((part) => part.scrollWidth <= part.clientWidth)),
-    ).toBe(true);
+    await expect(page.locator(".pair .qualified")).toHaveText("Avatar Improvements (Piintosh)");
+    await expect(page.locator(".pair .qualified span").last()).toHaveText(" (Piintosh)");
+    await snapshot("pair");
     const audio = {
       ...parent,
       key: "s2",
@@ -323,6 +325,12 @@ test("Desk groups live helpers under their parent and directs the display withou
         await expect(page.locator(".wave")).toHaveCSS("animation-name", "wave-hand");
       }
     }
+    const activity = `${"Long name ".repeat(6)}(Piintosh)`;
+    await client.callTool({
+      name: "report_activity",
+      arguments: { machine: "Mac mini", state: "error", activity },
+    });
+    await expect(page.locator(".rest .qualified span")).toHaveText([/^Long/, " (Piintosh)"]);
     hub.kill();
     await expect(page.locator(".banner")).toHaveText("Offline");
   } finally {
