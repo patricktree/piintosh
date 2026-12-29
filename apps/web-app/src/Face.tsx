@@ -9,14 +9,12 @@ function Effort() {
   return (
     <>
       <g fill="white" className="effort">
-        {/* Squeezed eyes and clenched teeth, distinct from the failure face. */}
+        {/* Eyes only: they squeeze shut on each pull and reopen as the wrench resets. */}
         <path
           className="squint"
           d="M46 20h5v2h4v2h3v4h-4v2h-8v-3h6v-2h-3v-2h-3zm30 0h-5v2h-4v2h-3v4h4v2h8v-3h-6v-2h3v-2h3z"
         />
         <path className="recover" d="M50 22h5v8h-5zm19 0h5v8h-5z" />
-        <path d="M53 33h16v2h2v5H51v-5h2z" />
-        <path stroke="black" d="M56 34v5m5-5v5m5-5v5m-15-2h20" />
       </g>
       <g className="sweat">
         <path stroke="white" strokeWidth="2" d="M29 9h3v6h2v4h2v7h-3v3h-7v-2h-3v-7h2v-4h2v-4h2z" />
