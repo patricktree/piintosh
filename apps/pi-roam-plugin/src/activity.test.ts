@@ -476,12 +476,12 @@ it("takes only the nearest accessible project name, never a generic ancestor", (
   expect(projectLabel({ kind: "denied" })).toBeUndefined();
   expect(
     summarize("A", [{ attention: "failed", name: "Test", project: "Piintosh" }]).activity,
-  ).toBe("Piintosh / Test");
+  ).toBe("Test (Piintosh)");
   const long = summarize("A", [
     { attention: "working", name: "A".repeat(100), project: "B".repeat(100) },
   ]).activity;
   expect(long).toHaveLength(100);
-  expect(long).toContain("… / A");
+  expect(long).toMatch(/^A+… \(B+…\)$/);
 });
 
 it("shares the project and session separately, handles a rename and clears stale projects on lookup failure", async () => {
@@ -513,7 +513,7 @@ it("shares the project and session separately, handles a rename and clears stale
     await vi.advanceTimersByTimeAsync(1);
     expect(locate).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0]).toMatchObject({
-      activity: "Piintosh / Avatar Improvements",
+      activity: "Avatar Improvements (Piintosh)",
       sessions: [
         { project: "Piintosh", name: "Avatar Improvements", helpers: [{ name: "Private Helper" }] },
       ],

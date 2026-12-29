@@ -359,13 +359,12 @@
   }
 }
 
-/* Fit ordinary project / session pairs on one line. If either is unusually
-   long, shorten that part independently instead of losing the other one. */
+/* "Session (Project)" shrinks a little to fit on one line. After that the session is
+   shortened and the project stays whole, unless it would take most of the line itself. */
 .desk .qualified {
-  display: grid;
-  grid-template-columns: minmax(0, auto) max-content minmax(0, auto);
-  align-items: baseline;
-  font-size: clamp(0.65em, calc(143vw / var(--chars)), 1em);
+  display: flex;
+  justify-content: center;
+  font-size: clamp(0.75em, calc(143vw / var(--chars)), 1em);
   letter-spacing: -0.04em;
   white-space: pre;
 }
@@ -374,18 +373,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.qualified span:first-child {
+.qualified span:last-child {
+  flex: none;
+  max-width: 65%;
   font-weight: normal;
 }
 .solo .qualified {
-  font-size: clamp(0.6em, calc(158vw / var(--chars)), 1em);
+  font-size: clamp(0.75em, calc(158vw / var(--chars)), 1em);
 }
 .pair .qualified {
-  font-size: clamp(0.58em, calc(78vw / var(--chars)), 1em);
+  font-size: clamp(0.72em, calc(78vw / var(--chars)), 1em);
 }
 .compact .qualified {
-  font-size: clamp(0.55em, calc(120vw / var(--chars)), 1em);
+  justify-content: flex-start;
+  font-size: clamp(0.75em, calc(120vw / var(--chars)), 1em);
 }
 .compact .qualified:has(+ .helper-count) {
-  font-size: clamp(0.55em, calc(103vw / var(--chars)), 1em);
+  font-size: clamp(0.75em, calc(103vw / var(--chars)), 1em);
 }
