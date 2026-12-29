@@ -18,6 +18,12 @@ Every working session gets its own little Mac, and so does every busy subagent. 
 | ![Working avatar](docs/images/working.png)       | Types on the keyboard               | busy, without more detail | keyboard          |
 | ![Waiting avatar](docs/images/waiting.png)       | Raises a hand                       | waiting for you           |                   |
 
+Click a picture to watch and listen:
+
+| Calling tools                                                                                          | Thinking                                                                                | Three sessions, three subagents                                                                                                         |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Watch a session calling tools](docs/images/video-calling-tools.jpg)](docs/videos/calling-tools.mp4) | [![Watch a session thinking](docs/images/video-thinking.jpg)](docs/videos/thinking.mp4) | [![Watch several sessions and subagents at work](docs/images/video-sessions-and-subagents.jpg)](docs/videos/sessions-and-subagents.mp4) |
+
 If nothing is going on, the Mac falls asleep and shows the time. Failed sessions appear as an alert box.
 
 ![Three sessions with five subagents on the 1280 × 720 display](qa/e2e/snapshots/display.spec.ts/compact--docker.png)
