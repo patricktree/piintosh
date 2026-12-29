@@ -218,6 +218,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator(".pair .qualified")).toHaveText("Avatar Improvements (Piintosh)");
     await expect(page.locator(".pair .qualified span").last()).toHaveText(" (Piintosh)");
     await expect(page.locator(".pair .caption")).toHaveText(["MacBook", "Mac mini"]);
+    await expect(page.locator(".pair .crew strong")).toHaveText(["Schema", "UI", "Tests"]);
     await snapshot("pair");
     const audio = {
       ...parent,
@@ -229,11 +230,23 @@ test("Desk groups live helpers under their parent and directs the display withou
     };
     await send([{ ...team, phase: "testing" }, audio]);
     await expect(page.locator(".compact h1")).toHaveText("3 sessions / 5 subagents");
-    await expect(page.locator(".compact .helper-count")).toHaveText(["+3", "+2"]);
+    // Every subagent stays visible and acts out its own phase in the tray of its session.
+    await expect(page.locator(".compact .crew")).toHaveCount(2);
+    await expect(page.locator(".crew-3 strong")).toHaveText(["Schema", "UI", "Tests"]);
+    await expect(page.locator(".crew-3 .thought")).toHaveCount(3);
+    await expect(page.locator(".crew-2 strong")).toHaveText(["Helper 1", "Helper 2"]);
+    await send([
+      { ...team, phase: "testing" },
+      { ...audio, subagents: 12 },
+    ]);
+    await expect(page.locator(".crew-8 .helper")).toHaveCount(7);
+    await expect(page.locator(".crew-8 .more")).toHaveText("+5");
+    await send([{ ...team, phase: "testing" }, audio]);
+    await expect(page.locator(".crew-2 .helper")).toHaveCount(2);
     await expect(page.locator('.compact [data-device="macintosh"]')).toHaveCount(1);
-    await expect(page.locator('.compact [data-device="macbook"]')).toHaveCount(2);
+    await expect(page.locator('.compact .session-mac [data-device="macbook"]')).toHaveCount(2);
     await page.clock.fastForward(900);
-    await expect(page.locator(".compact .tick")).toHaveCount(3);
+    await expect(page.locator(".compact .session-mac .tick")).toHaveCount(3);
     // From three sessions on, neighbors share one label along the edge.
     await expect(page.locator(".caption")).toHaveCount(0);
     await expect(page.locator(".edge")).toHaveText(["MacBook", "Mac mini"]);

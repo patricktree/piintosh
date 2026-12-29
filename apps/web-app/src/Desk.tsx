@@ -194,10 +194,11 @@ function SessionWindow({ row, now }: { row: Seat; now: number }) {
         <Face mood="working" phase={pose} machine={row.machine} />
       </div>
       <Caption machine={row.machine} />
+      <Crew row={row} places={8} />
     </Window>
   );
 }
-function SessionRow({ row, now }: { row: Seat; now: number }) {
+function SessionRow({ row, now, places }: { row: Seat; now: number; places: number }) {
   const pose = usePose(row.phase);
   return (
     <div className="session-card">
@@ -207,10 +208,33 @@ function SessionRow({ row, now }: { row: Seat; now: number }) {
       <div className="session-info">
         <div className="row-title">
           <SessionHeading row={row} as="strong" />
-          <MiniCount machine={row.machine} count={row.subagents} />
         </div>
         <Metadata row={row} now={now} pose={pose} />
       </div>
+      <Crew row={row} places={places} />
+    </div>
+  );
+}
+// The subagents beside their session. If they need more places, the last one counts the rest.
+function Crew({ row, places }: { row: Seat; places: number }) {
+  const n = row.subagents;
+  if (!n) {
+    return null;
+  }
+  const shown = n > places ? places - 1 : n;
+  return (
+    <div className={`crew crew-${Math.min(n, places)}`} aria-label={quantity(n, "active subagent")}>
+      {Array.from({ length: shown }, (_, index) => {
+        const key = row.helpers?.[index]?.key;
+        return (
+          <Helper
+            key={key === undefined ? `slot:${index}` : `helper:${key}`}
+            row={row}
+            index={index}
+          />
+        );
+      })}
+      {n > shown && <span className="more">+{n - shown}</span>}
     </div>
   );
 }
@@ -422,7 +446,7 @@ function Pages({ model, now }: { model: ReturnType<typeof desk>; now: number }) 
           rows={seats.length}
         >
           {seats.map((row) => (
-            <SessionRow key={row.id} row={row} now={now} />
+            <SessionRow key={row.id} row={row} now={now} places={visible.length > 3 ? 6 : 8} />
           ))}
         </Instance>
       ))}
