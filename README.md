@@ -8,13 +8,16 @@ A little monochrome Macintosh for the Wokyis on your desk. Piintosh watches work
 
 Open `/` on the display. No controls, cursor or scrolling are needed. The layout follows the work:
 
-- When connected machines are idle, a sleeping Macintosh shows the time. A lost feed or expired publishers show Offline instead.
+- The screen looks like a Macintosh of 1984. The menu bar lists every known Pi Roam instance, dithered while it is offline, and the time. Session titles are window titles, with activity, subagents and time in the row below. Failures and requests for input are alert boxes.
+- When connected machines are idle, a sleeping Macintosh shows the time, with the instances as desktop icons. A lost feed or expired publishers show Offline instead.
 - One session fills the screen. Up to three busy helpers sit under their parent, four to eight in two rows, and nine or more become a count. An envelope briefly marks an observed return; a failed helper gets an alert. Disappearance alone means neither.
-- Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. A miniature Macintosh and `+N` count active helpers, not extra sessions.
+- Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. The scroll bar shows which one is on screen. A miniature Macintosh and `+N` count active helpers, not extra sessions.
 
 Sessions inside a Pi Roam project show the session in bold with the project in parentheses, for example **Avatar Improvements** (Piintosh). Outside a project, only the session name appears. If the line gets too long, the session is shortened and the project stays.
 
 Work is audible. Each session or helper that is typing or editing types on its own keyboard. During tool calls its engine purrs softly while the wrench clunks and clicks. Everyone has their own rhythm, pitch and stereo position, including those on other pages, so more work sounds busier (up to 24 at once). Other poses are silent. Browsers block sound until someone clicks the page; start the kiosk with `--autoplay-policy=no-user-gesture-required` to hear it without interaction. Mute with the system volume. The keyboard and wrench recordings come from Josh Comeau's [Button Sounds](https://buttons.joshwcomeau.com) (MIT) and are served by the hub, not a CDN.
+
+The bitmap fonts are adapted from [ChiKareGo2](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3780) and [FindersKeepers](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3809) by Giles Booth (Creative Commons Attribution). They are pixel sharp at 1280 × 720 and other multiples of 360 lines.
 
 The name of the reporting Pi Roam instance stands below the avatar. From three sessions on, sessions of the same instance share one label along the left edge instead.
 

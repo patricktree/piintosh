@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Machine, WorkSession } from "@piintosh/activity-contracts";
-import { Face, isMacBook, usePose } from "./Face";
-import { Letters } from "./Letters";
+import { Face, isMacBook, usePose, type Mood } from "./Face";
 import { startEngine } from "./engine";
 import { startTyping } from "./keyboard";
 import { desk, elapsed, instances, workers, type Seat, type Delivery } from "./director";
@@ -63,22 +62,90 @@ function WorkSound({ phase }: Pick<WorkSession, "phase">) {
 function quantity(n: number, label: string) {
   return `${n} ${label}${n === 1 ? "" : "s"}`;
 }
-function Banner({ text, page }: { text: string | Seat; page?: string }) {
+function Clock({ now }: { now: number }) {
   return (
-    <div className="banner">
-      {text !== "Piintosh" && (
-        <span className="brand">
-          <img alt="" src="/mac.svg" />
-          Piintosh
+    <time>{new Date(now).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</time>
+  );
+}
+// Every known instance is a menu, gray while it is offline.
+function MenuBar({
+  machines,
+  offline,
+  now,
+}: {
+  machines: Machine[];
+  offline: boolean;
+  now: number;
+}) {
+  return (
+    <header className="menu-bar">
+      <span className="brand">
+        <img alt="" src="/mac.svg" />
+        Piintosh
+      </span>
+      {machines.map(({ machine, online }) => (
+        <span key={machine} className={online && !offline ? "menu" : "menu dimmed"} title={machine}>
+          {machine}
         </span>
+      ))}
+      <Clock now={now} />
+    </header>
+  );
+}
+function Window({
+  title,
+  info,
+  page,
+  className = "",
+  children,
+}: {
+  title: ReactNode;
+  info?: ReactNode;
+  page?: { index: number; count: number } | undefined;
+  className?: string;
+  children: ReactNode;
+}) {
+  const style: CSSProperties & Record<"--page" | "--pages", number> = {
+    "--page": page?.index ?? 0,
+    "--pages": page?.count ?? 1,
+  };
+  return (
+    <section className={`window ${className}`} style={style}>
+      <div className="title-bar">
+        <i className="close-box" />
+        {title}
+      </div>
+      {info && <div className="info">{info}</div>}
+      <div className="content">{children}</div>
+      {/* The thumb of the scroll bar shows which page is on screen. */}
+      {page && (
+        <div className="scroll-bar" title={`Page ${page.index + 1} of ${page.count}`}>
+          <i className="arrow" />
+          <div>
+            <i className="thumb" />
+          </div>
+          <i className="arrow" />
+        </div>
       )}
-      {typeof text === "string" ? (
-        <h1 title={text}>{text}</h1>
-      ) : (
-        <SessionHeading row={text} as="h1" />
-      )}
-      {page && <span className="page">{page}</span>}
-    </div>
+    </section>
+  );
+}
+// Like "5 items / 232K in disk / 167K available".
+function Info({
+  row,
+  now,
+  pose,
+}: {
+  row: Seat;
+  now: number;
+  pose: NonNullable<WorkSession["phase"]>;
+}) {
+  return (
+    <>
+      <span>{row.total > 1 ? `${row.total} active` : phaseNames[pose]}</span>
+      {row.subagents > 0 && <span>{quantity(row.subagents, "subagent")}</span>}
+      <time>{elapsed(row.startedAt, now)}</time>
+    </>
   );
 }
 function MiniCount({ count, machine }: { count: number; machine: string }) {
@@ -115,14 +182,28 @@ function Caption({ machine }: { machine: string }) {
     </span>
   );
 }
-function SessionCard({ row, now, caption }: { row: Seat; now: number; caption: boolean }) {
+function SessionWindow({ row, now }: { row: Seat; now: number }) {
+  const pose = usePose(row.phase);
+  return (
+    <Window
+      className="session-card"
+      title={<SessionHeading row={row} as="h1" />}
+      info={<Info row={row} now={now} pose={pose} />}
+    >
+      <div className="session-mac">
+        <Face mood="working" phase={pose} machine={row.machine} />
+      </div>
+      <Caption machine={row.machine} />
+    </Window>
+  );
+}
+function SessionRow({ row, now }: { row: Seat; now: number }) {
   const pose = usePose(row.phase);
   return (
     <div className="session-card">
       <div className="session-mac">
         <Face mood="working" phase={pose} machine={row.machine} />
       </div>
-      {caption && <Caption machine={row.machine} />}
       <div className="session-info">
         <div className="row-title">
           <SessionHeading row={row} as="strong" />
@@ -153,12 +234,15 @@ function Family({ row, now }: { row: Seat; now: number }) {
   const many = n > 8;
   const columns = n < 4 ? n : Math.ceil(n / 2);
   return (
-    <div className={`family ${n >= 4 && !many ? "two-tiers" : ""}`}>
+    <Window
+      className={`family ${n >= 4 && !many ? "two-tiers" : ""}`}
+      title={<SessionHeading row={row} as="h1" />}
+      info={<Info row={row} now={now} pose={pose} />}
+    >
       <div className="parent">
         <Face mood="working" phase={pose} machine={row.machine} />
       </div>
       <Caption machine={row.machine} />
-      <Metadata row={row} now={now} pose={pose} />
       {many ? (
         <div className="many">
           <MiniCount machine={row.machine} count={n} /> subagents
@@ -187,64 +271,92 @@ function Family({ row, now }: { row: Seat; now: number }) {
             })}
         </div>
       )}
-    </div>
+    </Window>
   );
 }
-function Rest({ model, now }: { model: ReturnType<typeof desk>; now: number }) {
+function Rest({
+  model,
+  machines,
+  now,
+}: {
+  model: ReturnType<typeof desk>;
+  machines: Machine[];
+  now: number;
+}) {
   const { mood, alert } = model;
-  const sleeping = mood === "sleeping";
   const date = new Date(now);
-  const headline =
-    mood === "error"
-      ? "Session failed"
-      : mood === "waiting"
-        ? "Needs you"
-        : mood === "offline"
-          ? "Offline"
-          : mood === "hello"
-            ? "Welcome"
-            : "Piintosh";
-  const fallback =
-    mood === "offline"
-      ? "Reconnecting…"
-      : mood === "hello"
-        ? "Waiting for a machine…"
-        : "Check Pi Roam";
-  return (
-    <>
-      <Banner text={headline} />
-      <div className="rest">
-        <div className="rest-mac">
-          <Face mood={mood} machine={alert?.machine ?? model.restMachine} />
-        </div>
-        {sleeping ? (
-          <>
-            <time>
-              <Letters
-                text={date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-              />
-            </time>
-            <span>
+  if (mood === "sleeping") {
+    return (
+      <>
+        <Window
+          className="rest"
+          title={
+            <h1>
               {date.toLocaleDateString("en-US", {
                 weekday: "long",
                 month: "short",
                 day: "numeric",
               })}
-            </span>
-          </>
-        ) : (
-          <>
-            <Label text={alert?.activity || fallback} />
-            {alert && (
-              <span>
-                {alert.machine}
-                {alert.activity ? " / Check Pi Roam" : ""}
-              </span>
-            )}
-          </>
-        )}
-      </div>
-    </>
+            </h1>
+          }
+        >
+          <div className="rest-mac">
+            <Face mood={mood} machine={model.restMachine} />
+          </div>
+          <Clock now={now} />
+        </Window>
+        <div className="icons">
+          {machines.map(({ machine, online }) => (
+            <figure key={machine} className={online ? "" : "dimmed"}>
+              <img alt="" src={isMacBook(machine) ? "/macbook.svg" : "/mac.svg"} />
+              <figcaption>{machine}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </>
+    );
+  }
+  const words = {
+    error: ["Session failed", "Check Pi Roam"],
+    waiting: ["Needs you", "Check Pi Roam"],
+    offline: ["Offline", "Reconnecting…"],
+    hello: ["Welcome to Piintosh.", "Waiting for a machine…"],
+    idle: ["Piintosh", ""],
+    working: ["Piintosh", ""],
+  } as const;
+  const [headline, fallback] = words[mood];
+  return (
+    <Dialog mood={mood} machine={alert?.machine ?? model.restMachine}>
+      <h1>{headline}</h1>
+      <Label text={alert?.activity || fallback} />
+      {alert && (
+        <span>
+          {alert.machine}
+          {alert.activity ? " / Check Pi Roam" : ""}
+        </span>
+      )}
+    </Dialog>
+  );
+}
+// The double-framed box of alerts and "Welcome to Macintosh."
+function Dialog({
+  mood,
+  machine,
+  returned = false,
+  className = "",
+  children,
+}: {
+  mood: Mood;
+  machine?: string | undefined;
+  returned?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`dialog ${className}`}>
+      <Face mood={mood} machine={machine} returned={returned} />
+      <div>{children}</div>
+    </div>
   );
 }
 // Neighboring sessions of one Pi Roam instance share a label along the left edge.
@@ -284,35 +396,37 @@ function Pages({ model, now }: { model: ReturnType<typeof desk>; now: number }) 
     return () => clearInterval(timer);
   }, [pages]);
   const page = index % pages;
-  const header =
-    quantity(sessions, "session") + (helpers ? ` / ${quantity(helpers, "subagent")}` : "");
   const visible = pageRows(page);
+  if (rows.length === 2) {
+    return (
+      <div className="pair">
+        {visible.map((row) => (
+          <SessionWindow key={row.id} row={row} now={now} />
+        ))}
+      </div>
+    );
+  }
+  const title =
+    quantity(sessions, "session") + (helpers ? ` / ${quantity(helpers, "subagent")}` : "");
   return (
-    <>
-      <Banner text={header} page={pages > 1 ? `${page + 1}/${pages}` : ""} />
-      {rows.length === 2 ? (
-        <div className="pair">
-          {visible.map((row) => (
-            <SessionCard key={row.id} row={row} now={now} caption />
+    <Window
+      className={`compact rows-${visible.length}`}
+      title={<h1>{title}</h1>}
+      page={pages > 1 ? { index: page, count: pages } : undefined}
+    >
+      {instances(visible).map(({ machine, seats }) => (
+        <Instance
+          key={machine}
+          machine={machine}
+          share={seats.length / visible.length}
+          rows={seats.length}
+        >
+          {seats.map((row) => (
+            <SessionRow key={row.id} row={row} now={now} />
           ))}
-        </div>
-      ) : (
-        <div className={`compact rows-${visible.length}`}>
-          {instances(visible).map(({ machine, seats }) => (
-            <Instance
-              key={machine}
-              machine={machine}
-              share={seats.length / visible.length}
-              rows={seats.length}
-            >
-              {seats.map((row) => (
-                <SessionCard key={row.id} row={row} now={now} caption={false} />
-              ))}
-            </Instance>
-          ))}
-        </div>
-      )}
-    </>
+        </Instance>
+      ))}
+    </Window>
   );
 }
 export function Desk({
@@ -335,21 +449,28 @@ export function Desk({
     notice?.kind === "answered" &&
     machines.some((m) => m.online && m.machine === notice.machine) &&
     !model.rows.some((row) => row.id === notice.parent);
-  if (answered && !first && model.mood === "sleeping") {
-    return (
-      <div className="desk">
-        <Banner text={notice.machine} />
-        <div className="rest celebration" key={notice.id}>
-          <div className="rest-mac">
-            <Face machine={notice.machine} mood="idle" />
-          </div>
-          <Label text={notice.text} />
-        </div>
-      </div>
-    );
-  }
+  const celebrating = answered && !first && model.mood === "sleeping";
   return (
     <div className="desk">
+      <MenuBar machines={machines} offline={offline} now={now} />
+      <main>
+        {celebrating ? (
+          <Dialog key={notice.id} className="celebration" mood="idle" machine={notice.machine}>
+            <h1>{notice.machine}</h1>
+            <Label text={notice.text} />
+          </Dialog>
+        ) : !first ? (
+          <Rest model={model} machines={machines} now={now} />
+        ) : model.rows.length > 1 ? (
+          <Pages model={model} now={now} />
+        ) : first.subagents ? (
+          <Family key={first.id} row={first} now={now} />
+        ) : (
+          <div className="solo">
+            <SessionWindow key={first.id} row={first} now={now} />
+          </div>
+        )}
+      </main>
       {workers(model.rows).map(({ id, phase }) => (
         <WorkSound key={id} phase={phase} />
       ))}
@@ -357,32 +478,16 @@ export function Desk({
         first &&
         (answered ||
           (notice.kind !== "answered" && model.rows.some((row) => row.id === notice.parent))) && (
-          <output key={notice.id} className="delivery">
-            <Face
+          <output key={notice.id} className="notice">
+            <Dialog
               mood={notice.kind === "failed" ? "error" : "idle"}
               machine={notice.machine}
               returned={notice.kind === "returned"}
-            />
-            <Label text={notice.text} />
+            >
+              <Label text={notice.text} />
+            </Dialog>
           </output>
         )}
-      {!first ? (
-        <Rest model={model} now={now} />
-      ) : model.rows.length > 1 ? (
-        <Pages model={model} now={now} />
-      ) : first.subagents ? (
-        <>
-          <Banner text={first} />
-          <Family key={first.id} row={first} now={now} />
-        </>
-      ) : (
-        <>
-          <Banner text={quantity(model.sessions, "session")} />
-          <div className="solo">
-            <SessionCard key={first.id} row={first} now={now} caption />
-          </div>
-        </>
-      )}
     </div>
   );
 }
