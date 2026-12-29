@@ -56,6 +56,20 @@ export function desk(machines: Machine[], disconnected: boolean) {
   };
 }
 
+// Rows are already ordered by machine. A page may show only a part of one.
+export function instances(rows: Seat[]) {
+  const groups: { machine: string; seats: Seat[] }[] = [];
+  for (const row of rows) {
+    const last = groups.at(-1);
+    if (last?.machine === row.machine) {
+      last.seats.push(row);
+    } else {
+      groups.push({ machine: row.machine, seats: [row] });
+    }
+  }
+  return groups;
+}
+
 // Everyone who may be heard, including sessions on other pages. Unidentified helpers are
 // drawn typing, so they are heard as well. The cap only bounds audio work.
 const MAX_WORKERS = 24;

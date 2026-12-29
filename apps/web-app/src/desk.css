@@ -12,6 +12,7 @@
   border: 0.65vmin solid;
 }
 .desk strong,
+.caption,
 .metadata span,
 .rest span,
 .banner h1 {
@@ -42,8 +43,20 @@
   content: "";
   background: repeating-linear-gradient(black 0 0.76vmin, transparent 0.76vmin 1.55vmin);
 }
-.banner > span {
+.banner .page {
   font-size: 0.76em;
+}
+/* Leftmost, before the stripes, like the logo of a menu bar. */
+.brand {
+  display: flex;
+  flex: none;
+  gap: 0.35em;
+  align-items: center;
+  order: -1;
+  font-size: 0.72em;
+}
+.brand img {
+  height: 1.35em;
 }
 .rest,
 .solo,
@@ -92,10 +105,6 @@
   letter-spacing: -0.035em;
   white-space: nowrap;
 }
-.metadata span + span::before {
-  margin-right: 1.6vw;
-  content: "/";
-}
 .metadata time,
 .rest time {
   margin: 0;
@@ -116,10 +125,6 @@
   padding: 1vh 4vw;
   font-size: min(7vw, 12vh);
 }
-.solo .metadata span:first-child,
-.solo .metadata span + span::before {
-  display: none;
-}
 .rest {
   gap: 3vh;
   padding: 0 4vw;
@@ -133,6 +138,20 @@
 }
 .rest span {
   font-size: min(5vw, 6vh);
+}
+.caption {
+  font-size: min(5.6vh, 5vw);
+  line-height: 1;
+}
+.solo .caption {
+  margin: -2vh 0 -0.5vh;
+}
+.pair .caption {
+  margin: -3vh 0 -1.5vh;
+  font-size: min(5vh, 4.4vw);
+}
+.family .caption {
+  font-size: min(4.6vh, 4vw);
 }
 .pair {
   display: grid;
@@ -156,7 +175,7 @@
 .pair .helper-count {
   position: absolute;
   right: 0;
-  bottom: calc(100% + min(42vh, 36vw));
+  bottom: calc(100% + min(47vh, 41vw));
   font-size: 0.8em;
 }
 .pair .metadata {
@@ -164,16 +183,41 @@
   gap: 1vh 1vw;
   font-size: min(2.85vw, 4.6vh);
 }
-.pair .metadata span {
-  max-width: 48%;
-}
 .pair .metadata time {
   width: 100%;
 }
 .compact {
+  display: flex;
+  flex-direction: column;
+}
+.instance {
+  display: grid;
+  flex: var(--rows) 1 0;
+  grid-template-columns: 6.6vh minmax(0, 1fr);
+  min-height: 0;
+}
+.instance + .instance {
+  border-top: 0.4vmin solid;
+}
+/* Read from bottom to top. The name shrinks to the height of its sessions, then is cut. */
+.edge {
+  max-height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(2.8vh, calc(130vh * var(--share) / var(--chars)), 4.6vh);
+  line-height: 6.6vh;
+  letter-spacing: 0;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.instance-rows {
   display: grid;
   grid-auto-rows: minmax(0, 1fr);
-  padding: 0 2vw;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 2vw 0 1.2vw;
+  border-left: 0.35vmin solid;
 }
 .compact .session-card {
   flex-direction: row;
@@ -203,9 +247,6 @@
 }
 .compact .helper-count {
   font-size: 0.84em;
-}
-.compact .metadata span {
-  max-width: 42%;
 }
 .compact.rows-4 {
   font-size: min(5.5vw, 8.5vh);
@@ -377,6 +418,9 @@
   flex: none;
   max-width: 65%;
   font-weight: normal;
+}
+.banner .qualified {
+  font-size: clamp(0.75em, calc(116vw / var(--chars)), 1em);
 }
 .solo .qualified {
   font-size: clamp(0.75em, calc(158vw / var(--chars)), 1em);

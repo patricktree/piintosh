@@ -16,6 +16,8 @@ Sessions inside a Pi Roam project show the session in bold with the project in p
 
 Work is audible. Each session or helper that is typing or editing types on its own keyboard. During tool calls its engine purrs softly while the wrench clunks and clicks. Everyone has their own rhythm, pitch and stereo position, including those on other pages, so more work sounds busier (up to 24 at once). Other poses are silent. Browsers block sound until someone clicks the page; start the kiosk with `--autoplay-policy=no-user-gesture-required` to hear it without interaction. Mute with the system volume. The keyboard and wrench recordings come from Josh Comeau's [Button Sounds](https://buttons.joshwcomeau.com) (MIT) and are served by the hub, not a CDN.
 
+The name of the reporting Pi Roam instance stands below the avatar. From three sessions on, sessions of the same instance share one label along the left edge instead.
+
 A machine label containing `MacBook` uses a laptop avatar, including for its helpers. Other machines keep the upright Macintosh. Thinking eyes follow three dots. For tool calls, the avatar squeezes its eyes shut and works up a sweat tightening a bolt on a running engine with pumping pistons and a smoking exhaust. While editing, it types next to a small document window where a line is deleted and retyped. Look for a sheet of paper, magnifier, checklist or a stack of papers being packed away for other activities. A raised hand means the publisher reported a request for input. A brief bounce marks an observed final answer, not proof of success. Reduced motion keeps the props but stops the animations.
 
 ![A session with three active subagents](qa/e2e/snapshots/display.spec.ts/team--docker.png)
