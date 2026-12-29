@@ -230,7 +230,7 @@ const parent = {
   attention: "working",
   name: "Private session",
   summary: { run: "busy", busy: 2, main: "private-main" },
-  main: helper("private-main", "busy", "thinking"),
+  conversations: [helper("private-main", "busy", "thinking"), helper("private-child")],
   helpers: [helper("private-child")],
 };
 
@@ -258,7 +258,10 @@ it.each([
   const child = helper("private-child");
   main.run.work.step.names = [tool];
   child.run.work.step.names = [tool];
-  const session = sessionProjection()([{ ...parent, main, helpers: [child] }], 1)?.[0];
+  const session = sessionProjection()(
+    [{ ...parent, conversations: [main, child], helpers: [child] }],
+    1,
+  )?.[0];
   expect(session).toMatchObject({ phase: expected, helpers: [{ phase: expected }] });
 });
 
@@ -267,7 +270,10 @@ it("prioritizes edits over concurrent search and read tools in either order", ()
   const child = helper("private-child");
   main.run.work.step.names = ["read", "search", "write"];
   child.run.work.step.names = ["edit", "search", "read"];
-  const session = sessionProjection()([{ ...parent, main, helpers: [child] }], 1)?.[0];
+  const session = sessionProjection()(
+    [{ ...parent, conversations: [main, child], helpers: [child] }],
+    1,
+  )?.[0];
   expect(session).toMatchObject({ phase: "editing", helpers: [{ phase: "editing" }] });
 });
 
@@ -283,7 +289,12 @@ it("projects only whitelisted busy facts and cleaned labels, including idle main
       helpers: [{ key: "2", name: "Private Helper", phase: "reading" }],
     },
   ]);
-  const delegated = { ...parent, summary: { ...parent.summary, run: "idle" }, helpers: undefined };
+  const delegated = {
+    ...parent,
+    summary: { ...parent.summary, run: "idle" },
+    conversations: undefined,
+    helpers: undefined,
+  };
   expect(project([delegated], 101)).toEqual([
     { key: "1", name: "Private session", startedAt: 100, phase: "delegating", subagents: 2 },
   ]);
@@ -531,4 +542,48 @@ it("shares the project and session separately, handles a rename and clears stale
     await run;
     vi.useRealTimers();
   }
+});
+
+it("only delegates while the session does nothing itself", () => {
+  const child = helper("private-child");
+  const working = (names: string[]) => {
+    const main = helper("private-main");
+    main.run.work.step.names = names;
+    return main;
+  };
+  const phaseOf = (row: Partial<SessionRow>) =>
+    sessionProjection()([{ ...parent, ...row }], 1)?.[0];
+  const idle = { ...parent.summary, run: "idle", busy: 1 };
+
+  expect(
+    phaseOf({ summary: idle, conversations: [helper("private-main", "idle"), child] }),
+  ).toMatchObject({ phase: "delegating", subagents: 1 });
+
+  // A blocking subagent call beside other tools, in any order.
+  for (const [names, expected] of [
+    [["pi__subagents__tools__spawn"], "delegating"],
+    [["pi__subagents__tools__spawn", "bash"], "tools"],
+    [["edit", "pi__subagents__tools__send"], "editing"],
+    [["pi__subagents__tools__spawn", "vitest"], "testing"],
+  ] as const) {
+    const conversations = [working([...names]), child];
+    expect(phaseOf({ conversations })).toMatchObject({ phase: expected, subagents: 1 });
+  }
+
+  // The live list already knows about the run, the summary does not yet.
+  expect(
+    phaseOf({ summary: { ...idle, busy: 2 }, conversations: [working(["bash"]), child] }),
+  ).toMatchObject({ phase: "tools", subagents: 1 });
+
+  // Another conversation of the session is its own work, not a subagent.
+  const other = helper("private-other", "busy", "thinking");
+  const conversations = [helper("private-main", "idle"), other, child];
+  expect(phaseOf({ summary: { ...idle, busy: 2 }, conversations })).toMatchObject({
+    phase: "thinking",
+    subagents: 1,
+    helpers: [{ phase: "reading" }],
+  });
+  expect(
+    phaseOf({ summary: idle, conversations: [helper("private-main", "idle"), other], helpers: [] }),
+  ).toMatchObject({ phase: "thinking", subagents: 0 });
 });
