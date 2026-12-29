@@ -13,41 +13,77 @@ function Glove() {
   );
 }
 function Engine() {
-  const cylinders = "M37 49h35v5H37zM39 44h7v5h-7zm12 0h7v5h-7zm12 0h7v5h-7z";
+  const pipe = "M86 60h20V44h7v20H86z";
+  const wrench = "M-34 -4H-10L-5 -10H4L9 -5H-3L-6 0L-3 5H9L4 10H-5L-10 4H-34z";
   return (
     <>
-      {/* Exhaust elbow, stepped crankcase and mounting feet. */}
-      <g className="engine" stroke="black" strokeWidth="3" fill="white">
-        <path d="M37 67H21V48H12v-7h13v3h3v16h9z" />
-        <path d="M31 53h10v-6h28v5h21v21H77v4H43v-4H31z" />
-        <path stroke="white" strokeWidth="6" d={cylinders} />
-        <path strokeWidth="2" d={cylinders} />
-        {/* Cooling fins and flywheel */}
-        <path d="M49 59h16m-16 5h16m-16 5h16" />
-        <circle cx="39" cy="64" r="10" />
-        <circle cx="39" cy="64" r="4" />
-        <path d="M68 57h22v14H68z" />
+      <g className="engine">
+        {/* Exhaust smoke, oldest puff first */}
+        <g transform="translate(110 40)">
+          {[0, 1, 2].map((i) => (
+            <g key={i} className="puff">
+              <path d="M-5 -3h2v-2h6v2h3v6h-3v2h-7v-2h-2z" />
+              <path fill="white" d="M-3 -2h2v-1h3v2h2v3h-3v1h-3v-1h-2z" />
+            </g>
+          ))}
+        </g>
+        <path stroke="white" strokeWidth="3" d="M22 54h68v24H22z" />
+        {/* Pistons rise out of the block one after another. */}
+        {[43, 57, 71].map((x) => (
+          <g key={x} className="piston">
+            <path d={`M${x} 48h11v12h-11z`} />
+            <path fill="white" d={`M${x + 2} 50h7v8h-7z`} />
+            <path d={`M${x + 2} 51h7v1h-7zm0 2h7v1h-7z`} />
+          </g>
+        ))}
+        <path stroke="white" strokeWidth="2" d={pipe} />
+        <path d={pipe} />
+        <path fill="white" d="M88 62h20V46h3v16H88z" />
+        {/* Block, cooling slots and feet */}
+        <path d="M36 56h54v20H36zM40 76h10v3H40zm36 0h10v3H76z" />
+        <path fill="white" d="M38 58h50v16H38z" />
+        <path d="M52 61h20v2H52zm0 4h20v2H52zm0 4h20v2H52z" />
+        <g transform="translate(32 66)">
+          <circle r="11" fill="white" stroke="black" strokeWidth="2.5" />
+          <path className="flywheel" d="M-10 -1h9v-9h2v9h9v2h-9v9h-2v-9h-9z" />
+          <circle r="3" fill="white" stroke="black" strokeWidth="2" />
+        </g>
       </g>
-      <g transform="translate(79 63)">
+      {/* The wrench and bolt share the same local pivot. */}
+      <g transform="translate(82 67)">
         <g className="ratchet">
-          <path
-            stroke="white"
-            strokeWidth="2"
-            d="M-39 -5H-11L-6 -12H5L11 -6H-3L-7 0L-3 6H11L5 12H-6L-11 5H-39z"
-          />
-          <path d="M-39 -5H-11L-6 -12H5L11 -6H-3L-7 0L-3 6H11L5 12H-6L-11 5H-39z" />
-          <path fill="white" d="M-32 -2H-11V2H-32zM-8 -5L-5 -10H3L5 -8H-4z" />
+          <path stroke="white" strokeWidth="2" d={wrench} />
+          <path d={wrench} />
+          <path fill="white" d="M-28 -1.5H-9V1.5H-28z" />
           <g transform="translate(-42 -9)">
             <Glove />
           </g>
         </g>
         <g className="bolt">
-          <path d="M-3 -5H3L6 0L3 5H-3L-6 0z" />
+          <path stroke="white" d="M-3 -5H3L6 0L3 5H-3L-6 0z" />
           <path fill="white" d="M-4 -1H4V1H-4z" />
         </g>
         <path className="click-lines" d="M19 5l11 1v3l-11-2zm-2 4 9 5-2 2-9-5z" />
       </g>
     </>
+  );
+}
+function DocumentWindow() {
+  return (
+    <g className="document">
+      <path stroke="white" strokeWidth="2" d="M80 1h43v46H80z" />
+      <path d="M80 1h43v46H80z" />
+      {/* Striped title bar and page */}
+      <path fill="white" d="M82 3h39v5H82zM82 10h39v35H82z" />
+      <path d="M83 4h12v1H83zm0 2h12v1H83zM108 4h12v1h-12zm0 2h12v1h-12zM98 4h7v3h-7z" />
+      <path d="M86 14h26v2H86zM86 20h20v2H86zM86 38h22v2H86z" />
+      {/* One line is deleted and retyped, then another is added. */}
+      <path className="retyped" d="M86 26h27v2H86z" />
+      <path className="added" d="M86 32h21v2H86z" />
+      <g className="caret">
+        <path d="M87 25h2v5h-2z" />
+      </g>
+    </g>
   );
 }
 function Paper({ checklist }: { checklist: boolean }) {
@@ -109,19 +145,7 @@ export function Props({ pose }: { pose: Pose }) {
     case "testing":
       return <Paper checklist />;
     case "editing":
-      return (
-        <>
-          <Paper checklist={false} />
-          <g className="scribble">
-            <path stroke="white" strokeWidth="2" d="M92 68l3-12 23-26 9 8-24 26z" />
-            <path d="M92 68l3-12 23-26 9 8-24 26z" />
-            <path fill="white" d="M97 62l1-5 4 4zM100 55l15-17 4 4-15 17zM117 36l2-2 4 4-2 2z" />
-            <g transform="translate(106 47)">
-              <Glove />
-            </g>
-          </g>
-        </>
-      );
+      return <DocumentWindow />;
     case "tools":
       return <Engine />;
     case "searching":

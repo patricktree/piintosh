@@ -482,6 +482,9 @@ importers:
       '@piintosh/activity-contracts':
         specifier: workspace:*
         version: link:../../libs/activity-contracts
+      button-sounds:
+        specifier: 1.0.2
+        version: 1.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: catalog:web-app
         version: 19.3.1
@@ -2132,6 +2135,19 @@ packages:
     resolution: {integrity: sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ==}
     engines: {node: '>=4.0'}
 
+  button-sounds@1.0.2:
+    resolution: {integrity: sha512-q3rDnZDvlUZbgDO7iPTwf10YFo9jp+tyiGFqqOsIx25POdb8mFfoD670b/YG1/4san1pivjArFy6S0gFjPZcrA==}
+    engines: {node: '>=18'}
+    hasBin: true
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      react-dom:
+        optional: true
+
   bytes@3.1.2:
     resolution: {integrity: sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg==}
     engines: {node: '>= 0.8'}
@@ -2739,6 +2755,9 @@ packages:
   hookified@3.3.1:
     resolution: {integrity: sha512-ORUEDMQ9CkwDKKg4hAwMiCQ4famgD9kSsVzpfsDlyviBRWJ1As3M9yaJvpIH702Ru7MJGFnOLeabeHKxwqE/5A==}
     engines: {node: '>=22.18.0'}
+
+  howler@2.2.4:
+    resolution: {integrity: sha512-iARIBPgcQrwtEr+tALF+rapJ8qSc+Set2GJQl7xT1MQzWaVkFebdJhR3alVlSiUf5U7nAANKuj3aWpwerocD5w==}
 
   html-tags@5.1.0:
     resolution: {integrity: sha512-n6l5uca7/y5joxZ3LUePhzmBFUJ+U2YWzhMa8XUTecSeSlQiZdF5XAd/Q3/WUl0VsXgUwWi8I7CNIwdI5WN1SQ==}
@@ -4822,6 +4841,13 @@ snapshots:
     dependencies:
       '@types/node': 26.6.12
 
+  button-sounds@1.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      howler: 2.2.4
+    optionalDependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
   bytes@3.1.2: {}
 
   cacheable@2.6.0:
@@ -5539,6 +5565,8 @@ snapshots:
   hookified@1.15.1: {}
 
   hookified@3.3.1: {}
+
+  howler@2.2.4: {}
 
   html-tags@5.1.0: {}
 

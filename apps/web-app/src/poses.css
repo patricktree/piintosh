@@ -9,7 +9,9 @@
   translate: 0 2px;
   animation-duration: 3.2s;
 }
-[data-pose="editing"] .focus,
+[data-pose="editing"] .focus {
+  translate: -2px -1px;
+}
 [data-pose="testing"] .focus {
   translate: 4px 1px;
 }
@@ -29,8 +31,24 @@
 .tick {
   animation: checkmark 2.5s steps(1) infinite;
 }
-.scribble {
-  animation: scribble 1.4s steps(6) infinite;
+.retyped,
+.added {
+  transform-origin: 86px 0;
+  animation: retype 4.8s infinite;
+}
+.added {
+  animation-name: add-line;
+}
+/* Without motion the caret rests after the finished text. */
+.caret {
+  transform: translate(21px, 6px);
+  animation: caret 4.8s infinite;
+}
+.caret path {
+  animation: caret-blink 0.48s steps(1) infinite;
+}
+[data-device="macbook"] .document {
+  translate: 4px 0;
 }
 /* The face dips on the power stroke and relaxes while the wrench resets. */
 .effort {
@@ -100,14 +118,39 @@
     transform: translate(-5px, 16px) scale(0);
   }
 }
-/* Three 60-degree pulls turn the slotted bolt half a revolution. */
+.piston {
+  animation: piston 0.6s steps(4) infinite;
+}
+.piston:nth-of-type(3) {
+  animation-delay: -0.2s;
+}
+.piston:nth-of-type(4) {
+  animation-delay: -0.4s;
+}
+.flywheel {
+  animation: flywheel 1.2s steps(12) infinite;
+}
+/* Resting positions form a plume when motion is reduced. */
+.puff {
+  transform: translate(4px, -22px);
+  animation: puff 2.4s steps(9) infinite;
+}
+.puff:nth-child(2) {
+  transform: translate(2px, -11px) scale(0.7);
+  animation-delay: -0.8s;
+}
+.puff:nth-child(3) {
+  transform: translate(0, -3px) scale(0.4);
+  animation-delay: -1.6s;
+}
+/* Four 45-degree pulls turn the slotted bolt half a revolution. */
 .ratchet {
-  transform: rotate(136deg);
+  transform: rotate(140deg);
   animation: turn 1.2s steps(8) infinite;
 }
 .bolt {
-  transform: rotate(136deg);
-  animation: tighten 3.6s steps(8) infinite;
+  transform: rotate(140deg);
+  animation: tighten 4.8s steps(8) infinite;
 }
 .click-lines {
   opacity: 0;
@@ -207,54 +250,129 @@
   }
 }
 
-@keyframes scribble {
+/* Nine characters out, nine back in, then seven on the next line. */
+@keyframes retype {
   0%,
+  4% {
+    transform: scaleX(1);
+    animation-timing-function: steps(9);
+  }
+  30%,
+  38% {
+    transform: scaleX(0);
+    animation-timing-function: steps(9);
+  }
+  64%,
   100% {
-    transform: translate(-5px, -6px);
+    transform: scaleX(1);
   }
-  30% {
-    transform: translate(0, -8px);
+}
+
+@keyframes add-line {
+  0%,
+  68% {
+    transform: scaleX(0);
+    animation-timing-function: steps(7);
   }
-  52% {
-    transform: translate(-4px, 0);
+  88%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes caret {
+  0%,
+  4% {
+    transform: translate(27px, 0);
+    animation-timing-function: steps(9);
+  }
+  30%,
+  38% {
+    transform: translate(0, 0);
+    animation-timing-function: steps(9);
+  }
+  64% {
+    transform: translate(27px, 0);
+    animation-timing-function: step-end;
+  }
+  68% {
+    transform: translate(0, 6px);
+    animation-timing-function: steps(7);
+  }
+  88%,
+  100% {
+    transform: translate(21px, 6px);
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes piston {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes flywheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes puff {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
   }
   85% {
-    transform: translate(0, -2px);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(5px, -26px) scale(1.2);
   }
 }
 
 @keyframes turn {
   0%,
   100% {
-    transform: rotate(112deg) translateX(0);
+    transform: rotate(120deg) translateX(0);
   }
   50%,
   62% {
-    transform: rotate(172deg) translateX(0);
+    transform: rotate(165deg) translateX(0);
   }
   72% {
-    transform: rotate(172deg) translateX(-6px);
+    transform: rotate(165deg) translateX(-5px);
   }
   92% {
-    transform: rotate(112deg) translateX(-6px);
+    transform: rotate(120deg) translateX(-5px);
   }
 }
 
 @keyframes tighten {
   0% {
-    transform: rotate(112deg);
+    transform: rotate(120deg);
   }
-  16.667%,
-  33.333% {
-    transform: rotate(172deg);
+  12.5%,
+  25% {
+    transform: rotate(165deg);
   }
-  50%,
-  66.667% {
-    transform: rotate(232deg);
+  37.5%,
+  50% {
+    transform: rotate(210deg);
   }
-  83.333%,
+  62.5%,
+  75% {
+    transform: rotate(255deg);
+  }
+  87.5%,
   100% {
-    transform: rotate(292deg);
+    transform: rotate(300deg);
   }
 }
 

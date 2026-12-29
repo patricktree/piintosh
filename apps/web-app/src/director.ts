@@ -56,6 +56,26 @@ export function desk(machines: Machine[], disconnected: boolean) {
   };
 }
 
+// Everyone who may type, including sessions on other pages. Unidentified helpers are
+// drawn typing, so they are heard as well. The cap only bounds audio work.
+const MAX_TYPISTS = 24;
+export function typists(rows: Seat[]) {
+  const people: { id: string; phase: WorkSession["phase"] }[] = [];
+  for (const row of rows) {
+    for (let i = 0; i < row.total && people.length < MAX_TYPISTS; i++) {
+      people.push({ id: JSON.stringify([row.id, i]), phase: row.phase });
+    }
+    for (let i = 0; i < row.subagents && people.length < MAX_TYPISTS; i++) {
+      const helper = row.helpers?.[i];
+      people.push({
+        id: JSON.stringify([row.id, helper ? "helper" : "slot", helper?.key ?? i]),
+        phase: helper?.phase,
+      });
+    }
+  }
+  return people;
+}
+
 export function elapsed(start: number | undefined, now: number) {
   if (start === undefined) {
     return "";

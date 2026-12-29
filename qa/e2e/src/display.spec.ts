@@ -171,7 +171,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator('.family [data-device="macbook"]')).toHaveCount(4);
     await expect(page.locator(".helper .thought")).toHaveCount(3);
     await expect(page.locator(".helper .thought").first()).toHaveCSS("animation-name", "none");
-    await expect(page.locator(".helper .scribble")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".helper .retyped")).toHaveCSS("animation-name", "none");
     await expect(page.locator(".helper .tick")).toHaveCount(3);
     await snapshot("team");
     await send([{ ...parent, subagents: 1, name: "A".repeat(100) }]);
@@ -231,9 +231,32 @@ test("Desk groups live helpers under their parent and directs the display withou
     await send([]);
     await send([], "Mac mini");
     await expect(page.locator(".rest time")).toBeVisible();
+    await send([{ ...parent, phase: "tools" }]);
+    await expect(page.locator(".engine")).toBeVisible();
+    await snapshot("engine");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await send([{ ...parent, phase: "thinking" }]);
     await expect(page.locator(".focus")).toHaveCSS("animation-name", "ponder");
+    await send([{ ...parent, phase: "editing" }]);
+    await page.clock.fastForward(900);
+    await expect(page.locator(".tap")).toHaveCount(2);
+    // The caret stays at the end of the line while it is deleted and retyped.
+    const edits = await page.locator(".portrait").evaluate((svg) =>
+      [100, 800, 1600, 2400, 3150].map((ms) => {
+        for (const animation of svg.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = ms;
+        }
+        const [text, caret] = [".retyped", ".caret"].map(
+          (selector) => new DOMMatrix(getComputedStyle(svg.querySelector(selector)!).transform),
+        );
+        return [Math.round(text!.a * 27), Math.round(caret!.e)];
+      }),
+    );
+    expect(edits.every(([width, caret]) => width === caret)).toBe(true);
+    expect(edits[0]).toEqual([27, 27]);
+    expect(edits[2]).toEqual([0, 0]);
+    expect(edits[4]).toEqual([27, 27]);
     await send([{ ...parent, phase: "searching" }]);
     await page.clock.fastForward(900);
     await expect(page.locator(".inspect")).toHaveCSS("animation-name", "inspect");
@@ -243,6 +266,9 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator(".ratchet")).toHaveCSS("animation-name", "turn");
     await expect(page.locator(".engine")).toBeVisible();
     await expect(page.locator(".sweat")).toHaveCSS("animation-name", "drip");
+    await expect(page.locator(".piston")).toHaveCount(3);
+    await expect(page.locator(".flywheel")).toHaveCSS("animation-name", "flywheel");
+    await expect(page.locator(".puff").first()).toHaveCSS("animation-name", "puff");
     // The bolt advances with the wrench and stays put as the handle resets.
     const stroke = await page.locator(".portrait").evaluate((svg) => {
       const handle = svg.querySelector(".ratchet")!;
@@ -299,6 +325,77 @@ test("Desk groups live helpers under their parent and directs the display withou
     }
     hub.kill();
     await expect(page.locator(".banner")).toHaveText("Offline");
+  } finally {
+    hub.kill();
+    await client.close();
+  }
+});
+
+test("typing avatars are audible, add up and fall silent when the work changes", async ({
+  page,
+}) => {
+  const hub = spawn(process.execPath, ["dist/index.mjs"], {
+    cwd: "../../apps/hub",
+    env: { ...process.env, PORT: "0" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const client = new Client({ name: "sound-test", version: "1" });
+  try {
+    const [line] = await once(hub.stdout, "data", { signal: AbortSignal.timeout(8000) });
+    const port = /port (\d+)/u.exec(String(line))?.[1];
+    if (!port) {
+      throw new Error("Missing port");
+    }
+    const base = `http://127.0.0.1:${port}`;
+    await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", base)));
+    const send = async (phases: string[]) => {
+      const sessions = phases.map((phase, i) => ({ key: String(i), phase, subagents: 0 }));
+      const response = await client.callTool({
+        name: "report_activity",
+        arguments: { machine: "MacBook", state: "working", active: sessions.length, sessions },
+      });
+      expect(response.isError).not.toBe(true);
+    };
+    // Count scheduled key presses and releases at the browser's audio boundary.
+    let heard = 0;
+    page.on("console", (message) => {
+      heard += Number(message.text() === "keystroke");
+    });
+    await page.addInitScript(() => {
+      window.AudioBufferSourceNode = class extends AudioBufferSourceNode {
+        override start(...args: Parameters<AudioBufferSourceNode["start"]>) {
+          console.debug("keystroke");
+          super.start(...args);
+        }
+      };
+    });
+    const strokes = () => heard;
+    const during = async (ms: number) => {
+      const before = strokes();
+      await page.waitForTimeout(ms);
+      return strokes() - before;
+    };
+    await send(["thinking"]);
+    await page.goto(base);
+    await page.mouse.click(5, 5);
+    await expect(page.locator(".thought").first()).toBeVisible();
+    expect(await during(700)).toBe(0);
+    await send(["working"]);
+    await expect.poll(strokes).toBeGreaterThan(0);
+    const one = await during(4000);
+    // Six sessions span two pages; the hidden page is heard too.
+    await send(Array.from({ length: 6 }, () => "working"));
+    await expect(page.locator(".session-card")).toHaveCount(3);
+    await page.waitForTimeout(500);
+    expect(await during(4000)).toBeGreaterThan(one * 2.5);
+    await send(["editing"]);
+    await expect(page.locator(".document")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await during(3000)).toBeGreaterThan(0);
+    await send(["tools"]);
+    await expect(page.locator(".engine")).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(await during(1500)).toBe(0);
   } finally {
     hub.kill();
     await client.close();
