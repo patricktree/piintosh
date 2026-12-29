@@ -10,7 +10,11 @@ export function configuration(env: NodeJS.ProcessEnv) {
   if (!machine) {
     return undefined;
   }
-  const url = new URL(env.PIINTOSH_MCP_URL ?? "https://piintosh.oberhasli-universe.ts.net/mcp");
+  const endpoint = env.PIINTOSH_MCP_URL?.trim();
+  if (!endpoint) {
+    throw new Error("Set PIINTOSH_MCP_URL to the /mcp address of your Piintosh hub");
+  }
+  const url = new URL(endpoint);
   const local =
     url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if ((!local && url.protocol !== "https:") || url.username || url.password || url.hash) {

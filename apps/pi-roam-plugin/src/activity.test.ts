@@ -11,7 +11,13 @@ import { mcp } from "./mcp.ts";
 
 it("requires a machine label and prioritizes working names over alerts", () => {
   expect(configuration({})).toBeUndefined();
-  expect(configuration({ PIINTOSH_MACHINE: " A " })?.machine).toBe("A");
+  const hub = "https://hub.example.org/mcp";
+  expect(configuration({ PIINTOSH_MACHINE: " A ", PIINTOSH_MCP_URL: hub })).toEqual({
+    machine: "A",
+    url: new URL(hub),
+  });
+  // No default endpoint: names must never go to a hub nobody chose.
+  expect(() => configuration({ PIINTOSH_MACHINE: "A" })).toThrow(/PIINTOSH_MCP_URL/);
   expect(() =>
     configuration({ PIINTOSH_MACHINE: "A", PIINTOSH_MCP_URL: "http://example.org" }),
   ).toThrow(/HTTPS/);

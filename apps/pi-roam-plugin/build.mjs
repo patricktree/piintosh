@@ -22,7 +22,7 @@ await writeFile(
       version: manifest.version,
       private: true,
       type: "module",
-      license: "UNLICENSED",
+      license: "MIT",
       description: manifest.description,
       keywords: ["pi-roam-plugin"],
       peerDependencies: { "@earendil-works/pi-roam": "^1.12.0" },

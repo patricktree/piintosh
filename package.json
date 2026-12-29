@@ -1,6 +1,7 @@
 {
   "name": "@piintosh/monorepo-root",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "turbo run turbo:build --filter=\"@piintosh/*\"",
