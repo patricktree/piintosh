@@ -50,6 +50,24 @@ function Engine() {
     </>
   );
 }
+function DocumentWindow() {
+  return (
+    <g className="document">
+      <path stroke="white" strokeWidth="2" d="M80 1h43v46H80z" />
+      <path d="M80 1h43v46H80z" />
+      {/* Striped title bar and page */}
+      <path fill="white" d="M82 3h39v5H82zM82 10h39v35H82z" />
+      <path d="M83 4h12v1H83zm0 2h12v1H83zM108 4h12v1h-12zm0 2h12v1h-12zM98 4h7v3h-7z" />
+      <path d="M86 14h26v2H86zM86 20h20v2H86zM86 38h22v2H86z" />
+      {/* One line is deleted and retyped, then another is added. */}
+      <path className="retyped" d="M86 26h27v2H86z" />
+      <path className="added" d="M86 32h21v2H86z" />
+      <g className="caret">
+        <path d="M87 25h2v5h-2z" />
+      </g>
+    </g>
+  );
+}
 function Paper({ checklist }: { checklist: boolean }) {
   return (
     <g>
@@ -109,19 +127,7 @@ export function Props({ pose }: { pose: Pose }) {
     case "testing":
       return <Paper checklist />;
     case "editing":
-      return (
-        <>
-          <Paper checklist={false} />
-          <g className="scribble">
-            <path stroke="white" strokeWidth="2" d="M92 68l3-12 23-26 9 8-24 26z" />
-            <path d="M92 68l3-12 23-26 9 8-24 26z" />
-            <path fill="white" d="M97 62l1-5 4 4zM100 55l15-17 4 4-15 17zM117 36l2-2 4 4-2 2z" />
-            <g transform="translate(106 47)">
-              <Glove />
-            </g>
-          </g>
-        </>
-      );
+      return <DocumentWindow />;
     case "tools":
       return <Engine />;
     case "searching":

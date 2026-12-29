@@ -171,7 +171,7 @@ test("Desk groups live helpers under their parent and directs the display withou
     await expect(page.locator('.family [data-device="macbook"]')).toHaveCount(4);
     await expect(page.locator(".helper .thought")).toHaveCount(3);
     await expect(page.locator(".helper .thought").first()).toHaveCSS("animation-name", "none");
-    await expect(page.locator(".helper .scribble")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".helper .retyped")).toHaveCSS("animation-name", "none");
     await expect(page.locator(".helper .tick")).toHaveCount(3);
     await snapshot("team");
     await send([{ ...parent, subagents: 1, name: "A".repeat(100) }]);
@@ -234,6 +234,26 @@ test("Desk groups live helpers under their parent and directs the display withou
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await send([{ ...parent, phase: "thinking" }]);
     await expect(page.locator(".focus")).toHaveCSS("animation-name", "ponder");
+    await send([{ ...parent, phase: "editing" }]);
+    await page.clock.fastForward(900);
+    await expect(page.locator(".tap")).toHaveCount(2);
+    // The caret stays at the end of the line while it is deleted and retyped.
+    const edits = await page.locator(".portrait").evaluate((svg) =>
+      [100, 800, 1600, 2400, 3150].map((ms) => {
+        for (const animation of svg.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = ms;
+        }
+        const [text, caret] = [".retyped", ".caret"].map(
+          (selector) => new DOMMatrix(getComputedStyle(svg.querySelector(selector)!).transform),
+        );
+        return [Math.round(text!.a * 27), Math.round(caret!.e)];
+      }),
+    );
+    expect(edits.every(([width, caret]) => width === caret)).toBe(true);
+    expect(edits[0]).toEqual([27, 27]);
+    expect(edits[2]).toEqual([0, 0]);
+    expect(edits[4]).toEqual([27, 27]);
     await send([{ ...parent, phase: "searching" }]);
     await page.clock.fastForward(900);
     await expect(page.locator(".inspect")).toHaveCSS("animation-name", "inspect");
@@ -363,7 +383,7 @@ test("typing avatars are audible, add up and fall silent when the work changes",
     await page.waitForTimeout(500);
     expect(await during(4000)).toBeGreaterThan(one * 2.5);
     await send(["editing"]);
-    await expect(page.locator(".scribble")).toBeVisible();
+    await expect(page.locator(".document")).toBeVisible();
     await page.waitForTimeout(500);
     expect(await during(3000)).toBeGreaterThan(0);
     await send(["tools"]);

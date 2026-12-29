@@ -215,7 +215,7 @@ export function Face({
       : mood === "waiting"
         ? "waiting"
         : undefined;
-  const typing = pose === "working";
+  const typing = pose === "working" || pose === "editing";
   return (
     <svg
       className="portrait"
@@ -258,7 +258,7 @@ export function Face({
           )}
         </>
       )}
-      {(!pose || typing || pose === "waiting" || returned) && (
+      {(!pose || pose === "working" || pose === "waiting" || returned) && (
         <g transform={book ? "translate(9 -1)" : undefined}>
           {book && typing ? (
             <g className="shake">
