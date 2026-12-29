@@ -1,33 +1,90 @@
 # Piintosh
 
-A little monochrome Macintosh for the Wokyis on your desk. Piintosh watches work on multiple Pi Roam servers. It is an independent web app, not a remote control. It never needs a model call to animate.
+A tiny 1984-style Macintosh for your desk that shows what your [Pi Roam](https://github.com/earendil-works/pi) agents are doing, live and with sound.
 
-![Piintosh showing three sessions on the 1280 × 720 display](qa/e2e/snapshots/display.spec.ts/compact--docker.png)
+![Piintosh on a small Macintosh-shaped display, asleep because no agent is working](docs/images/piintosh-on-desk.jpg)
 
-## Automatic desk
+Every working session gets its own little Mac, and so does every busy subagent. They act out what the agents really do right now. The more is going on, the louder it gets.
 
-Open `/` on the display. No controls, cursor or scrolling are needed. The layout follows the work:
+|                                                  | Avatar                              | The agent is              | Sound             |
+| ------------------------------------------------ | ----------------------------------- | ------------------------- | ----------------- |
+| ![Thinking avatar](docs/images/thinking.png)     | Eyes follow three dots              | thinking                  |                   |
+| ![Editing avatar](docs/images/editing.png)       | Types next to a document window     | editing files             | keyboard          |
+| ![Tools avatar](docs/images/tools.png)           | Sweats over an engine with a wrench | calling tools             | engine and wrench |
+| ![Reading avatar](docs/images/reading.png)       | Reads a sheet of paper              | reading files             |                   |
+| ![Searching avatar](docs/images/searching.png)   | Looks through a magnifier           | searching                 |                   |
+| ![Testing avatar](docs/images/testing.png)       | Ticks off a checklist               | running a test tool       |                   |
+| ![Compacting avatar](docs/images/compacting.png) | Packs away a stack of papers        | compacting its context    |                   |
+| ![Working avatar](docs/images/working.png)       | Types on the keyboard               | busy, without more detail | keyboard          |
+| ![Waiting avatar](docs/images/waiting.png)       | Raises a hand                       | waiting for you           |                   |
 
-- The screen looks like a Macintosh of 1984. The menu bar lists every known Pi Roam instance, dithered while it is offline, and the time. Session titles are window titles, with activity, subagents and time in the row below. Failures and requests for input are alert boxes.
-- When connected machines are idle, a sleeping Macintosh shows the time, with the instances as desktop icons. A lost feed or expired publishers show Offline instead.
-- One session fills the screen. Up to three busy helpers sit under their parent, four to eight in two rows, and nine or more become a count. An envelope briefly marks an observed return; a failed helper gets an alert. Disappearance alone means neither.
-- Two sessions sit side by side. Three or four use compact rows. More sessions rotate through balanced pages every ten seconds. The scroll bar shows which one is on screen. Busy helpers stay visible and animated in every layout: below their session in two windows, and in a tray at the end of its row in a list. If there are more than fit, `+N` counts the rest.
+If nothing is going on, the Mac falls asleep and shows the time. Failed sessions appear as an alert box.
 
-Sessions inside a Pi Roam project show the session in bold with the project in parentheses, for example **Avatar Improvements** (Piintosh). Outside a project, only the session name appears. If the line gets too long, the session is shortened and the project stays.
+![Three sessions with five subagents on the 1280 × 720 display](qa/e2e/snapshots/display.spec.ts/compact--docker.png)
 
-Work is audible. Each session or helper that is typing or editing types on its own keyboard. During tool calls its engine purrs softly while the wrench clunks and clicks. Everyone has their own rhythm, pitch and stereo position, including those on other pages, so more work sounds busier (up to 24 at once). Other poses are silent. Browsers block sound until someone clicks the page; start the kiosk with `--autoplay-policy=no-user-gesture-required` to hear it without interaction. Mute with the system volume. The keyboard and wrench recordings come from Josh Comeau's [Button Sounds](https://buttons.joshwcomeau.com) (MIT) and are served by the hub, not a CDN.
+## Privacy first
 
-The bitmap fonts are adapted from [ChiKareGo2](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3780) and [FindersKeepers](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3809) by Giles Booth (Creative Commons Attribution). They are pixel sharp at 1280 × 720 and other multiples of 360 lines.
+> [!WARNING]
+> The hub has no login. Everyone who can reach it can read all names and overwrite any report. Keep it on your own machine or in a private network such as a [Tailscale](https://tailscale.com) tailnet, never on the public internet.
 
-The name of the reporting Pi Roam instance stands below the avatar. From three sessions on, sessions of the same instance share one label along the left edge instead.
+The plugin sends the names of working sessions, their projects and subagents. **A session name can contain text from your first message.** It also sends what kind of work is going on and since when. It never sends prompts, answers, code, file paths, commands or error details. [Everything it shares, in detail](apps/pi-roam-plugin/README.md#scope-and-privacy).
 
-A machine label containing `MacBook` uses a laptop avatar, including for its helpers. Other machines keep the upright Macintosh. Thinking eyes follow three dots. For tool calls, the avatar squeezes its eyes shut and works up a sweat tightening a bolt on a running engine with pumping pistons and a smoking exhaust. While editing, it types next to a small document window where a line is deleted and retyped. Look for a sheet of paper, magnifier, checklist or a stack of papers being packed away for other activities. A raised hand means the publisher reported a request for input. A brief bounce marks an observed final answer, not proof of success. Reduced motion keeps the props but stops the animations.
+## What you need
 
-![A session with three active subagents](qa/e2e/snapshots/display.spec.ts/team--docker.png)
+- One or more [Pi Roam](https://github.com/earendil-works/pi) servers
+- A computer that is always on for the hub, with Docker, Git, Node 24.22.3 or newer on the 24 line and pnpm 12.21.0
+- Any screen with a browser. The design is pixel sharp at 1280 × 720. The one in the photo is a small Macintosh-shaped display from Wokyis
+- A private network with HTTPS if Pi Roam or the display runs on another machine
 
-## Run locally
+## Set it up
 
-Use Node 24.22.3 or newer on the 24 line, pnpm 12.21.0, Git and Docker. From a new checkout:
+### 1. Start the hub
+
+```sh
+git clone --recurse-submodules https://github.com/patricktree/piintosh.git
+cd piintosh
+pnpm install --frozen-lockfile
+pnpm build
+docker build -t piintosh .
+docker run -d --name piintosh --restart unless-stopped --read-only -p 127.0.0.1:1984:1984 piintosh
+```
+
+Open <http://127.0.0.1:1984>. It says "Welcome to Piintosh." until the first machine reports.
+
+To reach the hub from other machines, put HTTPS in front of it. With Tailscale, `tailscale serve --bg 1984` makes it available inside your tailnet as `https://<machine>.<tailnet>.ts.net`.
+
+### 2. Connect Pi Roam
+
+Do this on every Pi Roam server you want to see:
+
+1. Set two environment variables for the **Pi Roam server process**: `PIINTOSH_MACHINE`, the name to show, and `PIINTOSH_MCP_URL`, the address of your hub followed by `/mcp`. On the same machine that is `http://127.0.0.1:1984/mcp`. A Pi started from the Finder does not see variables from your terminal.
+2. Restart Pi Roam, then add the folder `apps/pi-roam-plugin/dist` under **Plugins → Add plugin**.
+
+A name containing `MacBook` gets the laptop avatar. The [plugin instructions](apps/pi-roam-plugin/README.md) have all details.
+
+### 3. Set up the display
+
+Open the hub's address in full screen. Browsers block sound until someone clicks the page. This starts Chrome on macOS as a kiosk with sound, in its own profile:
+
+```sh
+open -na 'Google Chrome' --args --user-data-dir="$HOME/.piintosh-display" --no-first-run --no-default-browser-check \
+  --autoplay-policy=no-user-gesture-required --kiosk http://127.0.0.1:1984/
+```
+
+Use the system volume to make it quieter or to mute it.
+
+## What the display shows
+
+- **Menu bar:** all known Pi Roam instances, gray while they are offline, and the time.
+- **One session** fills the screen, with its subagents below it.
+- **Two sessions** get a window each, **three or four** share a list. More sessions take turns every ten seconds; the scroll bar shows where you are.
+- **Titles** read "Session (Project)". If the line gets too long, the session is shortened.
+- **Subagents** always stay visible. `+N` counts those that do not fit.
+- **An envelope** means that a subagent finished its work. **A little bounce** means that a session gave its final answer, not that it was right.
+
+No mouse or keyboard is needed. With reduced motion turned on in the system, the avatars hold still.
+
+## Develop
 
 ```sh
 git submodule update --init --recursive
@@ -35,9 +92,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the Vite address (normally <http://localhost:5173>). For the previous interactive display, use `/?classic`. Its **Piintosh** menu includes development-only expressions; choose **Live feed** to resume. **Machines** pins a machine or cycles online machines every 12 seconds. **View** zooms or enters fullscreen. Click the face to say hello. Generic work keeps the typing pose.
-
-The local hub listens on `127.0.0.1:1984`. For a live demo without Pi Roam, run this in another terminal. Change the state to `idle` to finish, or leave it alone for 45 seconds to see offline mode.
+Open the Vite address, normally <http://localhost:5173>. The hub listens on `127.0.0.1:1984`. To see something without Pi Roam, send a report yourself. Change the state to `idle` to finish, or leave it alone for 45 seconds to see offline mode.
 
 ```sh
 curl -sS http://127.0.0.1:1984/mcp \
@@ -45,18 +100,19 @@ curl -sS http://127.0.0.1:1984/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"report_activity","arguments":{"machine":"MacBook","state":"working","active":1,"activity":"Building Piintosh"}}}'
 ```
 
-## Publish real activity
+Any program can report through this MCP endpoint. [The contract](libs/activity-contracts/src/index.ts) lists all fields. When upgrading, update the hub first, then the plugins. `/?classic` opens the earlier interactive view with a menu of all expressions during development.
 
-Build with `pnpm build`. Follow the [plugin instructions](apps/pi-roam-plugin/README.md) on each Pi Roam server. Set `PIINTOSH_MACHINE` in the server's environment, not the agent shell. For a local-only test use `PIINTOSH_MCP_URL=http://127.0.0.1:1984/mcp`. A Pi running via Finder does not automatically inherit terminal environment variables.
+- `pnpm gate:review` checks formatting, docs, types, lint, build, unit tests and unused code.
+- `pnpm gate:merge` also tests the display in Chromium with Docker and compares screenshots. For intentional changes run `pnpm build && pnpm --filter @piintosh/e2e test:e2e --update-snapshots` and inspect the diff.
+- `pnpm gate:deploy` also starts the read-only Docker image and checks it.
 
-Other publishers can use the same MCP endpoint. [The contract](libs/activity-contracts/src/index.ts) lists all fields. Upgrade the hub before the publisher. Older publishers still appear as one group per machine. The plugin always shares available project, working session and helper names, the session name for waiting or recent failure alerts, activity counts, temporary keys, time first observed working, broad phases and helper transitions. New failures show “Session failed” and “Check Pi Roam” for up to 60 seconds when no session is working. Historical failures do not keep the display in an error state. Long names stay on one line; hover to see the full reported label. Reported names (which may contain prompt text) and optional activity text are visible to every authorized tailnet client. Keep secrets out of labels.
+GitHub Actions runs these checks for `main` and pull requests, with GitHub-owned actions pinned by commit only. The manual **Publish** workflow pushes the image to GHCR and deploys nothing. See the [documentation index](docs/README.md) for the architecture and decisions.
 
-## Validate and deploy
+## Credits and license
 
-- `pnpm gate:review` — formatting, docs, typecheck, lint, build, Vitest and Knip.
-- `pnpm gate:merge` — also tests the compiled hub in Chromium via Docker Playwright Server, including a visual baseline. For intentional changes run `pnpm build && pnpm --filter @piintosh/e2e test:e2e --update-snapshots` and inspect the diff.
-- `pnpm gate:deploy` — also boots a read-only Docker container and checks the UI and health endpoints. `pnpm build && docker build -t piintosh .` creates a named image locally.
-- GitHub Actions verifies pushes to main and PRs. Use only GitHub-owned actions pinned by full commit SHA. The runner installs pnpm from `packageManager` and publishes with Docker Buildx. Manually run **Publish** on main to push the image to GHCR. Download the `piintosh-activity` artifact for the plugin. This does not deploy anything.
-- [Private deployment repository](https://github.com/patricktree/deployment.piintosh) — Compose, Tailscale Serve and credential instructions. Never expose the hub publicly. There is no app-level authentication. Limit port 443 to trusted nodes. Any client with access can read and overwrite any machine report.
+[MIT](LICENSE) © Patrick Kerschbaum. Included third-party work keeps its own license:
 
-See the [documentation index](docs/README.md) for the architecture and decisions.
+- Keyboard and wrench recordings from [Button Sounds](https://buttons.joshwcomeau.com) by Josh Comeau, [MIT](apps/web-app/public/button-sounds-LICENSE.txt)
+- Bitmap fonts adapted from [ChiKareGo2](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3780) and [FindersKeepers](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3809) by Giles Booth, [Creative Commons Attribution](apps/web-app/public/fonts-LICENSE.txt)
+
+Piintosh is a personal project. It is not affiliated with Apple or Earendil.
