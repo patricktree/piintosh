@@ -331,7 +331,7 @@ test("Desk groups live helpers under their parent and directs the display withou
   }
 });
 
-test("typing avatars are audible, add up and fall silent when the work changes", async ({
+test("typing and engine work are audible, add up and fall silent when the work changes", async ({
   page,
 }) => {
   const hub = spawn(process.execPath, ["dist/index.mjs"], {
@@ -358,14 +358,22 @@ test("typing avatars are audible, add up and fall silent when the work changes",
     };
     // Count scheduled key presses and releases at the browser's audio boundary.
     let heard = 0;
+    let beats = 0;
     page.on("console", (message) => {
-      heard += Number(message.text() === "keystroke");
+      heard += Number(message.text() === "sample");
+      beats += Number(message.text() === "beat");
     });
     await page.addInitScript(() => {
       window.AudioBufferSourceNode = class extends AudioBufferSourceNode {
         override start(...args: Parameters<AudioBufferSourceNode["start"]>) {
-          console.debug("keystroke");
+          console.debug("sample");
           super.start(...args);
+        }
+      };
+      window.OscillatorNode = class extends OscillatorNode {
+        override start(when?: number) {
+          console.debug("beat");
+          super.start(when);
         }
       };
     });
@@ -392,10 +400,21 @@ test("typing avatars are audible, add up and fall silent when the work changes",
     await expect(page.locator(".document")).toBeVisible();
     await page.waitForTimeout(500);
     expect(await during(3000)).toBeGreaterThan(0);
+    expect(beats).toBe(0);
     await send(["tools"]);
     await expect(page.locator(".engine")).toBeVisible();
+    await page.waitForTimeout(500);
+    const before = beats;
+    await page.waitForTimeout(3600);
+    // Three strokes of twelve beats, give or take the one being scheduled.
+    expect(beats - before).toBeGreaterThanOrEqual(24);
+    expect(beats - before).toBeLessThanOrEqual(48);
+    await send(["reading"]);
+    await expect(page.locator(".leaf")).toBeVisible();
     await page.waitForTimeout(1000);
+    const finished = beats;
     expect(await during(1500)).toBe(0);
+    expect(beats).toBe(finished);
   } finally {
     hub.kill();
     await client.close();
