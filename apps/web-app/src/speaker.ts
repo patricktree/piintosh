@@ -59,6 +59,19 @@ async function open(): Promise<Speaker> {
   return { context, output, noise, recordings };
 }
 
+// Plays a single sound right away, or not at all while the browser blocks audio.
+export async function play(sound: (room: Speaker, start: number) => void) {
+  speaker ??= open();
+  try {
+    const room = await speaker;
+    if (room.context.state === "running") {
+      sound(room, room.context.currentTime + 0.03);
+    }
+  } catch {
+    speaker = undefined;
+  }
+}
+
 // One avatar's place in the room: its own stereo position and pitch, so several stay distinguishable.
 function sitDown({ context, output, noise, recordings }: Speaker) {
   const seat = new StereoPannerNode(context, { pan: Math.random() * 1.4 - 0.7 });

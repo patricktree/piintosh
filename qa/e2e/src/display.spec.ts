@@ -456,6 +456,27 @@ test("typing and engine work are audible, add up and fall silent when the work c
     const finished = beats;
     expect(await during(1500)).toBe(0);
     expect(beats).toBe(finished);
+    // A returning subagent is silent. A finished session dings once: six partials and a tap.
+    const report = async (args: Record<string, unknown>) => {
+      const call = { name: "report_activity", arguments: { machine: "MacBook", ...args } };
+      expect((await client.callTool(call)).isError).not.toBe(true);
+    };
+    const returned = [{ key: "h", name: "Schema", outcome: "idle" }];
+    await report({
+      state: "working",
+      sessions: [{ key: "0", phase: "reading", subagents: 0, returned }],
+    });
+    await expect(page.locator(".notice")).toBeVisible();
+    expect(await during(600)).toBe(0);
+    expect(beats).toBe(finished);
+    const quiet = strokes();
+    await report({ state: "idle", sessions: [], answered: [{ key: "0", name: "Build" }] });
+    await expect(page.locator(".celebration")).toBeVisible();
+    await expect.poll(() => beats - finished).toBe(6);
+    await report({ state: "idle", sessions: [] });
+    await page.waitForTimeout(600);
+    expect(beats - finished).toBe(6);
+    expect(strokes() - quiet).toBe(1);
   } finally {
     hub.kill();
     await client.close();

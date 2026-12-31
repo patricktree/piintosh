@@ -31,6 +31,6 @@ For a session that leaves the working selection, the publisher can recheck facts
 
 ## Work sounds
 
-The desk mounts one silent component per working session and helper, independent of pagination, using the same held pose as the avatars. `working` and `editing` type on a keyboard, one word at a time. `tools` runs an engine: a synthesized hum plus recorded wrench sounds, in strokes as long as the wrench animation. Other poses are silent. Unidentified helpers and legacy session counts are drawn typing and therefore heard typing.
+The desk mounts one silent component per working session and helper, independent of pagination, using the same held pose as the avatars. `working` and `editing` type on a keyboard, one word at a time. `tools` runs an engine: a synthesized hum plus recorded wrench sounds, in strokes as long as the wrench animation. Other poses are silent. An observed `answered` event strikes a short bell, once per session and never for helpers, failures or the first snapshot. Unidentified helpers and legacy session counts are drawn typing and therefore heard typing.
 
 All sounds share one Web Audio context and the bundled `button-sounds` recordings. Stretches are scheduled back to back on the audio clock. A limiter catches coinciding peaks without levelling out the total. Nothing is queued while the browser blocks audio, and failing to load sound never affects the display. No activity data is involved beyond what the desk already receives.

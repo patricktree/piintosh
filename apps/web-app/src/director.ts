@@ -108,6 +108,22 @@ export type Delivery = {
   text: string;
   kind: "answered" | "failed" | "returned";
 };
+const has = ({ sessions }: Machine, key: string) => sessions?.some((row) => row.key === key);
+// Sessions that worked in the previous report and gave their final answer in this one.
+function answers(prior: Machine, machine: Machine) {
+  return (machine.answered ?? []).filter(({ key }) => has(prior, key) && !has(machine, key));
+}
+// How many sessions finished between two snapshots, on all machines together.
+export function finished(before: Machine[], after: Machine[]) {
+  let count = 0;
+  for (const machine of after) {
+    const prior = before.find((m) => m.machine === machine.machine && m.online);
+    if (machine.online && prior && machine.lastSeen >= prior.lastSeen) {
+      count += answers(prior, machine).length;
+    }
+  }
+  return count;
+}
 // Only animate an observed transition, never replay a stale snapshot on reconnect.
 export function delivery(before: Machine[], after: Machine[]): Delivery | undefined {
   const messages: Delivery[] = [];
@@ -116,13 +132,7 @@ export function delivery(before: Machine[], after: Machine[]): Delivery | undefi
     if (!machine.online || !prior || machine.lastSeen < prior.lastSeen) {
       continue;
     }
-    for (const answer of machine.answered ?? []) {
-      if (
-        !prior.sessions?.some((session) => session.key === answer.key) ||
-        machine.sessions?.some((session) => session.key === answer.key)
-      ) {
-        continue;
-      }
+    for (const answer of answers(prior, machine)) {
       messages.push({
         machine: machine.machine,
         parent: JSON.stringify([machine.machine, answer.key]),
