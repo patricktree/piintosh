@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Machine } from "@piintosh/activity-contracts";
-import { delivery, desk, elapsed, instances, workers } from "./director";
+import { delivery, desk, elapsed, finished, instances, workers } from "./director";
 
 const row = { key: "1", subagents: 2 };
 const machine: Machine = {
@@ -110,4 +110,27 @@ it("labels each instance once per page, also when a page splits its sessions", (
   expect(labels).toEqual([[["Mini", 3]], [["Book", 3]]]);
   expect(instances([...pageRows(0).slice(1), ...pageRows(1).slice(0, 1)])).toHaveLength(2);
   expect(instances([])).toEqual([]);
+});
+it("counts every finished session once, but no subagent, failure or first snapshot", () => {
+  const two = [
+    { key: "1", subagents: 0 },
+    { key: "2", subagents: 1 },
+  ];
+  const before = [
+    { ...machine, sessions: two },
+    { ...machine, machine: "Book" },
+  ];
+  const idle = { state: "idle" as const, sessions: [], lastSeen: 2 };
+  const done = [
+    { ...machine, ...idle, answered: [{ key: "1" }, { key: "2" }] },
+    { ...machine, ...idle, machine: "Book", answered: [{ key: "1" }] },
+  ];
+  expect(finished(before, done)).toBe(3);
+  // The hub repeats a report until the next one arrives.
+  expect(finished(done, done)).toBe(0);
+  expect(finished([], done)).toBe(0);
+  expect(finished(before, [{ ...machine, ...idle }])).toBe(0);
+  const returned = [{ key: "h", outcome: "idle" as const }];
+  const working = { ...machine, lastSeen: 2, sessions: [{ ...two[0]!, returned }, two[1]!] };
+  expect(finished(before, [working])).toBe(0);
 });

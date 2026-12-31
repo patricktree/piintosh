@@ -4,7 +4,7 @@ A tiny 1984-style Macintosh for your desk that shows what your [Pi Roam](https:/
 
 ![Piintosh on a small Macintosh-shaped display, asleep because no agent is working](docs/images/piintosh-on-desk.jpg)
 
-Every working session gets its own little Mac, and so does every busy subagent. They act out what the agents really do right now. The more is going on, the louder it gets.
+Every working session gets its own little Mac, and so does every busy subagent. They act out what the agents really do right now. The more is going on, the louder it gets. When a session is finished, it goes _ding_, like a microwave.
 
 |                                                  | Avatar                              | The agent is              | Sound             |
 | ------------------------------------------------ | ----------------------------------- | ------------------------- | ----------------- |

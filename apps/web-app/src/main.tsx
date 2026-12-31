@@ -4,7 +4,8 @@ import { sessionTitle, reportSchema, type Machine } from "@piintosh/activity-con
 import { Face, type Mood } from "./Face";
 import { Letters } from "./Letters";
 import "./style.css";
-import { delivery, type Delivery } from "./director";
+import { ding } from "./bell";
+import { delivery, finished, type Delivery } from "./director";
 import { Desk } from "./Desk";
 
 const labels: Record<Mood, [string, string]> = {
@@ -29,6 +30,7 @@ function isMachine(value: unknown): value is Machine {
   );
 }
 
+const classic = new URLSearchParams(window.location.search).has("classic");
 let feed: { machines: Machine[]; offline: boolean; notice?: Delivery | undefined } = {
   machines: [],
   offline: false,
@@ -51,6 +53,10 @@ function subscribe(notify: () => void) {
         const data: unknown = JSON.parse(event.data);
         if (Array.isArray(data) && data.every(isMachine)) {
           const update = delivery(feed.machines, data);
+          const done = finished(feed.machines, data);
+          if (done && !classic) {
+            ding(done);
+          }
           if (update) {
             clearTimeout(expiry);
             expiry = setTimeout(() => {
@@ -92,11 +98,7 @@ function Clock() {
 
 function App() {
   const data = useSyncExternalStore(subscribe, () => feed);
-  return new URLSearchParams(window.location.search).has("classic") ? (
-    <Classic {...data} />
-  ) : (
-    <Desk {...data} />
-  );
+  return classic ? <Classic {...data} /> : <Desk {...data} />;
 }
 
 function Classic({ machines, offline }: typeof feed) {
